@@ -13,13 +13,22 @@ interface LocalPrefs {
   interests: Interest[];
   goal: UserGoal | null;
   recentSearches: string[];
+  /** The user read and accepted the photo rules once on this device. */
+  photoRulesAccepted: boolean;
+  acceptPhotoRules: () => void;
   completeOnboarding: (interests: Interest[], goal: UserGoal | null) => void;
   addRecentSearch: (q: string) => void;
   clearRecentSearches: () => void;
   reset: () => void;
 }
 
-const initial = { onboardingDone: false, interests: [], goal: null, recentSearches: [] };
+const initial = {
+  onboardingDone: false,
+  interests: [],
+  goal: null,
+  recentSearches: [],
+  photoRulesAccepted: false,
+};
 
 export const useLocalPrefs = create<LocalPrefs>()(
   persist(
@@ -31,17 +40,19 @@ export const useLocalPrefs = create<LocalPrefs>()(
           recentSearches: [q, ...s.recentSearches.filter((x) => x !== q)].slice(0, 8),
         })),
       clearRecentSearches: () => set({ recentSearches: [] }),
+      acceptPhotoRules: () => set({ photoRulesAccepted: true }),
       reset: () => set(initial),
     }),
     {
       name: 'vibe.prefs',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ onboardingDone, interests, goal, recentSearches }) => ({
+      partialize: ({ onboardingDone, interests, goal, recentSearches, photoRulesAccepted }) => ({
         onboardingDone,
         interests,
         goal,
         recentSearches,
+        photoRulesAccepted,
       }),
     },
   ),

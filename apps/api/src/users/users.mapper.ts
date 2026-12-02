@@ -9,6 +9,7 @@ export function toMeResponse(user: User & { preferences: UserPreferences | null 
     role: user.role,
     locale: user.locale,
     createdAt: user.createdAt.toISOString(),
+    avatarPhotoId: user.avatarPhotoId,
     preferences: {
       interests: user.preferences?.interests ?? [],
       goal: user.preferences?.goal ?? null,

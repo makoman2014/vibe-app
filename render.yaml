@@ -71,6 +71,8 @@ services:
         sync: false
       - key: R2_BUCKET
         sync: false
+      - key: R2_PRIVATE_BUCKET # user photos; separate bucket with NO public domain
+        sync: false
       - key: CDN_BASE_URL
         sync: false
       - key: CORS_ORIGINS # the admin is server-side only; keep empty unless a browser client needs it
@@ -118,6 +120,8 @@ services:
         sync: false
       - key: R2_BUCKET
         sync: false
+      - key: R2_PRIVATE_BUCKET # user photos; separate bucket with NO public domain
+        sync: false
       - key: CDN_BASE_URL
         sync: false
 
@@ -148,6 +152,8 @@ services:
       - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: R2_BUCKET
+        sync: false
+      - key: R2_PRIVATE_BUCKET # user photos; separate bucket with NO public domain
         sync: false
       - key: CDN_BASE_URL
         sync: false
@@ -195,6 +201,8 @@ services:
       - key: R2_SECRET_ACCESS_KEY
         sync: false
       - key: R2_BUCKET
+        sync: false
+      - key: R2_PRIVATE_BUCKET # user photos; separate bucket with NO public domain
         sync: false
       - key: CDN_BASE_URL
         sync: false

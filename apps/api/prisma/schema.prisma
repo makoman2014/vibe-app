@@ -101,6 +101,14 @@ enum FeedbackCategory {
   @@map("feedback_category")
 }
 
+enum PhotoStatus {
+  pending // upload URL issued, file not confirmed yet
+  active
+  blocked // stopped by the moderation check; file deleted
+
+  @@map("photo_status")
+}
+
 enum FeedbackStatus {
   new
   reviewed
@@ -124,6 +132,7 @@ model User {
   locale              String    @default("en") @db.VarChar(10)
   lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(3)
   deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(3)
+  avatarPhotoId       String?   @unique @map("avatar_photo_id") @db.Uuid
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -138,6 +147,8 @@ model User {
   auditLogs      AuditLog[]
   createdContent ContentItem[]        @relation("ContentCreatedBy")
   uploadedMedia  MediaAsset[]
+  photos         UserPhoto[]          @relation("UserPhotos")
+  avatarPhoto    UserPhoto?           @relation("UserAvatar", fields: [avatarPhotoId], references: [id], onDelete: SetNull)
 
   @@index([role])
   @@index([deletionRequestedAt])
@@ -400,6 +411,26 @@ model MediaAsset {
   reelShots  ReelShot[]
 
   @@map("media_assets")
+}
+
+// User photos (v2): private to the owner, stored in the private bucket, never on the CDN.
+model UserPhoto {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  storageKey  String      @unique @map("storage_key") @db.VarChar(300)
+  sizeBytes   Int         @map("size_bytes")
+  width       Int?
+  height      Int?
+  status      PhotoStatus @default(pending)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  confirmedAt DateTime?   @map("confirmed_at") @db.Timestamptz(3)
+
+  user     User  @relation("UserPhotos", fields: [userId], references: [id], onDelete: Cascade)
+  avatarOf User? @relation("UserAvatar")
+
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("user_photos")
 }
 
 model ContentMedia {

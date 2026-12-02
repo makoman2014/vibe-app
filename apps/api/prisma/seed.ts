@@ -2,14 +2,16 @@
  * VIBE — development/staging seed data.
  *
  * Idempotent: safe to run many times (uses upsert by unique slug).
- * Content here is SAMPLE text for development only. Images are placeholders
- * (license = "placeholder") and must be replaced with owned/licensed media
- * before any public release.
+ * Content here is SAMPLE text for development only. Covers are generated
+ * illustrations when image storage is configured (prisma/seed-images.ts),
+ * otherwise placeholders (license = "placeholder"). Real content must use
+ * owned/licensed media before any public release.
  *
  * Run: npx prisma db seed
  * Never run against production (guarded below).
  */
 import { PrismaClient, ContentType, TagGroup, Difficulty, Prisma } from '@prisma/client';
+import { seedImages, storageFromEnv } from './seed-images';
 
 const prisma = new PrismaClient();
 
@@ -364,8 +366,10 @@ async function main() {
 
   const publishedAt = new Date('2026-12-01T09:00:00Z');
 
-  // Placeholder cover image per item (must be replaced with licensed media).
+  // Cover per item: the image made by seed-images.ts if it exists, else a placeholder.
   async function placeholderCover(slug: string) {
+    const made = await prisma.mediaAsset.findUnique({ where: { storageKey: `seed/${slug}.jpg` } });
+    if (made) return made;
     return prisma.mediaAsset.upsert({
       where: { storageKey: `placeholders/${slug}.webp` },
       update: {},
@@ -467,6 +471,14 @@ async function main() {
       update: {},
       create: { fromId: date.id, toId: couple.id },
     });
+  }
+
+  const storage = storageFromEnv();
+  if (storage) {
+    const n = await seedImages(prisma, storage);
+    console.log(`Cover images generated: ${n}`);
+  } else {
+    console.log('Cover images skipped: image storage is not configured (see .env.example)');
   }
 
   const counts = await prisma.contentItem.groupBy({ by: ['type'], _count: true });

@@ -4,6 +4,7 @@ import type { MeResponse, PreferencesInput, UpdateMeInput } from '@vibe/shared';
 import { TokensService } from '../auth/tokens.service';
 import { ApiError } from '../common/api-error';
 import type { Env } from '../config/env';
+import { PhotosService } from '../photos/photos.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { toMeResponse } from './users.mapper';
 
@@ -13,6 +14,7 @@ export class UsersService {
     private readonly prisma: PrismaService,
     private readonly tokens: TokensService,
     private readonly config: ConfigService<Env, true>,
+    private readonly photos: PhotosService,
   ) {}
 
   async getMe(userId: string): Promise<MeResponse> {
@@ -69,12 +71,21 @@ export class UsersService {
     return { purgeAfter: new Date(now.getTime() + days * 86_400_000).toISOString() };
   }
 
-  /** Hard-deletes accounts whose grace period is over. Related rows go by ON DELETE CASCADE. */
+  /**
+   * Hard-deletes accounts whose grace period is over. Photo files in storage are deleted
+   * first; related rows go by ON DELETE CASCADE.
+   */
   async purgeDeletedAccounts(now = new Date()): Promise<number> {
     const days = this.config.get('ACCOUNT_DELETION_GRACE_DAYS', { infer: true });
     const cutoff = new Date(now.getTime() - days * 86_400_000);
-    const res = await this.prisma.user.deleteMany({
+    const due = await this.prisma.user.findMany({
       where: { deletionRequestedAt: { not: null, lte: cutoff } },
+      select: { id: true },
+    });
+    const ready = await this.photos.deleteFilesOfUsers(due.map((u) => u.id));
+    if (ready.length === 0) return 0;
+    const res = await this.prisma.user.deleteMany({
+      where: { id: { in: ready }, deletionRequestedAt: { not: null, lte: cutoff } },
     });
     return res.count;
   }
@@ -114,6 +125,7 @@ export class UsersService {
         lastLoginAt: true,
         createdAt: true,
         deletionRequestedAt: true,
+        avatarPhotoId: true,
         preferences: {
           select: {
             interests: true,
@@ -156,6 +168,12 @@ export class UsersService {
     });
     if (!user) throw new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Account not found');
     const { refreshTokens, ...rest } = user;
-    return { exportedAt: new Date().toISOString(), ...rest, activeSessions: refreshTokens };
+    return {
+      exportedAt: new Date().toISOString(),
+      ...rest,
+      activeSessions: refreshTokens,
+      // Each photo has a download link valid for 24 hours.
+      photos: await this.photos.exportList(userId),
+    };
   }
 }

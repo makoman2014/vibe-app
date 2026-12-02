@@ -15,6 +15,8 @@ import { FeedbackModule } from './feedback/feedback.module';
 import { HealthModule } from './health/health.module';
 import { LibraryModule } from './library/library.module';
 import { MailModule } from './mail/mail.module';
+import { MediaModule } from './media/media.module';
+import { PhotosModule } from './photos/photos.module';
 import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -59,6 +61,8 @@ import { PrismaModule } from './prisma/prisma.module';
     FeedbackModule,
     AuditModule,
     AdminModule,
+    MediaModule,
+    PhotosModule,
   ],
   // Order matters: rate limit first, then authentication, then roles.
   providers: [

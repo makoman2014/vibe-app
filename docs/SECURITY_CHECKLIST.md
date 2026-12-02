@@ -43,6 +43,7 @@
 | | Անձնական տվյալների export և ջնջում | ✅ |
 | V9 Communication | TLS ամենուր, HSTS | ⏳ Cloudflare / Render-ում (Phase 13) |
 | V12 Files | Upload-ը ուղիղ R2, presigned URL 5 րոպե, տեսակ և չափ ստորագրված | ✅ |
+| V12 Files (v2 նկարներ) | Գաղտնի bucket, ստորագրված GET 1 ժամ, սերվերում JPEG-ի ստուգում (magic bytes, structure) և EXIF/GPS-ի ջնջում, owner check (ուրիշինը՝ 404), local driver-ում bucket-ը ստորագրության մաս է, public route-ը չի կարդում private թղթապանակը | ✅ e2e `photos`, `photos-local` |
 | V14 Config | Helmet headers API-ում, CSP/HSTS admin-ում | ✅ |
 | | Secrets-ը միայն environment-ում, repo-ի secret-ները արգելված են deploy-ում | ✅ |
 | | Swagger-ը production-ում անջատված է | ✅ (staging-ում միացված է) |

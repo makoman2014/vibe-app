@@ -22,6 +22,14 @@
       "expo-secure-store",
       "expo-font",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "VIBE uses your photos only when you choose one to add to My photos. Your photos stay private.",
+          "cameraPermission": "VIBE uses the camera only when you take a photo for My photos. Your photos stay private.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#FFF8F0",

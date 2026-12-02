@@ -1,4 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
@@ -18,6 +19,12 @@ export function setupApp(app: INestApplication): void {
     );
   }
   app.use(helmet());
+  // Raw image bodies, only for the development upload route (STORAGE_DRIVER=local).
+  // Other routes never receive image content types, so JSON parsing is unaffected.
+  (app as NestExpressApplication).useBodyParser('raw', {
+    type: ['image/jpeg', 'image/png', 'image/webp'],
+    limit: '10mb',
+  });
   app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }), credentials: true });
   app.setGlobalPrefix('v1');
   app.useGlobalFilters(new AllExceptionsFilter());

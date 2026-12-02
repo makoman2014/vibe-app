@@ -15,6 +15,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "prisma:seed": "prisma db seed",
+    "db:images": "tsx prisma/seed-images.ts",
     "postinstall": "prisma generate",
     "start:purge": "node dist/scripts/purge-deleted-accounts.js"
   },
@@ -54,6 +55,7 @@
     "@vibe/config": "workspace:*",
     "jest": "29.7.0",
     "pino-pretty": "13.1.1",
+    "sharp": "0.35.6",
     "supertest": "7.1.4",
     "ts-jest": "29.4.4",
     "tsx": "4.20.6",
