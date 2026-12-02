@@ -75,6 +75,8 @@ export interface MeResponse {
   role: (typeof USER_ROLES)[number];
   locale: string;
   createdAt: string;
+  /** One of the user's own photos chosen as profile photo (see GET /me/photos), or null. */
+  avatarPhotoId: string | null;
   preferences: {
     interests: (typeof INTERESTS)[number][];
     goal: (typeof USER_GOALS)[number] | null;

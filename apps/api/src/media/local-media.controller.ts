@@ -6,7 +6,7 @@ import type { Request, Response } from 'express';
 import { createReadStream } from 'node:fs';
 import { Public } from '../auth/auth.decorators';
 import { ApiError } from '../common/api-error';
-import { IMAGE_EXT, StorageService } from './storage.service';
+import { IMAGE_EXT, StorageService, type LocalSignedQuery } from './storage.service';
 
 const notFound = () => new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Not found');
 
@@ -36,11 +36,33 @@ export class LocalMediaController {
     createReadStream(this.storage.localPath(key)).pipe(res);
   }
 
+  /**
+   * Private user photos: only with a valid, unexpired signed link (like an R2 presigned
+   * GET). The public files route above never reads the private folder.
+   */
+  @Get('private-files/*key')
+  @SkipThrottle()
+  async privateFile(
+    @Param('key') parts: string[] | string,
+    @Query() q: LocalSignedQuery,
+    @Res() res: Response,
+  ): Promise<void> {
+    if (this.storage.driver !== 'local') throw notFound();
+    const key = Array.isArray(parts) ? parts.join('/') : parts;
+    if (!this.storage.verifyLocalPrivateGet(key, q)) throw notFound();
+    const head = await this.storage.head(key, 'private');
+    if (!head) throw notFound();
+    res.setHeader('Content-Type', head.contentType);
+    res.setHeader('Content-Length', String(head.size));
+    res.setHeader('Cache-Control', 'private, no-store');
+    createReadStream(this.storage.localPath(key, 'private')).pipe(res);
+  }
+
   @Put('local-upload/*key')
   @HttpCode(HttpStatus.OK)
   async upload(
     @Param('key') parts: string[] | string,
-    @Query() q: { type?: string; size?: string; expires?: string; sig?: string },
+    @Query() q: LocalSignedQuery,
     @Req() req: Request,
   ): Promise<{ ok: true }> {
     if (this.storage.driver !== 'local') throw notFound();
@@ -52,7 +74,7 @@ export class LocalMediaController {
     if (!allowed || !this.storage.verifyLocalUpload(key, q, { contentType, size })) {
       throw new ApiError(HttpStatus.FORBIDDEN, 'FORBIDDEN', 'Invalid or expired upload URL');
     }
-    await this.storage.putObject(key, body as Buffer, contentType);
+    await this.storage.putObject(key, body as Buffer, contentType, StorageService.localBucket(q));
     return { ok: true };
   }
 }

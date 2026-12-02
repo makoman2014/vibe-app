@@ -37,4 +37,28 @@ describe('StorageService', () => {
     expect(signed).toContain('content-type');
     expect(url.toString()).not.toContain('test-secret');
   });
+
+  it('uses the private bucket for user photos and refuses when it is not configured', async () => {
+    await expect(
+      service(configured).presignPut('user-photos/2026/12/a.jpg', 'image/jpeg', 10, 'private'),
+    ).rejects.toMatchObject({ status: 503 });
+    const s = service({ ...configured, R2_PRIVATE_BUCKET: 'vibe-private-test' });
+    expect(s.isPrivateConfigured).toBe(true);
+    const put = new URL(
+      await s.presignPut('user-photos/2026/12/a.jpg', 'image/jpeg', 10, 'private'),
+    );
+    expect(put.host).toBe('vibe-private-test.acc123.r2.cloudflarestorage.com');
+    const get = new URL(await s.presignGet('user-photos/2026/12/a.jpg', 'private', 3600));
+    expect(get.host).toBe('vibe-private-test.acc123.r2.cloudflarestorage.com');
+    expect(get.searchParams.get('X-Amz-Expires')).toBe('3600');
+  });
+
+  it('puts user photos under their own prefix', () => {
+    const key = service(configured).newKey(
+      'image/jpeg',
+      new Date('2026-12-02T00:00:00Z'),
+      'user-photos',
+    );
+    expect(key).toMatch(/^user-photos\/2026\/12\/[0-9a-f-]{36}\.jpg$/);
+  });
 });

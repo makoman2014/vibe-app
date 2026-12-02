@@ -72,4 +72,14 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...base, MAIL_TRANSPORT: 'resend' })).toThrow(/RESEND_API_KEY/);
     expect(() => validateEnv({ ...base, MAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_URL/);
   });
+
+  it('refuses to put user photos in the public content bucket', () => {
+    expect(() => validateEnv({ ...base, R2_BUCKET: 'vibe', R2_PRIVATE_BUCKET: 'vibe' })).toThrow(
+      /R2_PRIVATE_BUCKET/,
+    );
+    expect(
+      validateEnv({ ...base, R2_BUCKET: 'vibe', R2_PRIVATE_BUCKET: 'vibe-private' })
+        .R2_PRIVATE_BUCKET,
+    ).toBe('vibe-private');
+  });
 });

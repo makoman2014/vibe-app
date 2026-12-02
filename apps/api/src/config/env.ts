@@ -58,6 +58,9 @@ export const envSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_BUCKET: z.string().optional(),
+    // Separate PRIVATE bucket for user photos (v2). No public domain/CDN on it. Unset = photo
+    // upload disabled (503).
+    R2_PRIVATE_BUCKET: z.string().optional(),
     // Override for other S3-compatible storage (e.g. MinIO in tests).
     S3_ENDPOINT: z.string().url().optional(),
 
@@ -126,6 +129,13 @@ export const envSchema = z
         code: 'custom',
         path: ['MAIL_TRANSPORT'],
         message: 'Emails must really be sent outside local development',
+      });
+    }
+    if (env.R2_PRIVATE_BUCKET && env.R2_PRIVATE_BUCKET === env.R2_BUCKET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['R2_PRIVATE_BUCKET'],
+        message: 'User photos need their own bucket, not the public content bucket',
       });
     }
     if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {

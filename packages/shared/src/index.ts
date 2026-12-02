@@ -4,3 +4,4 @@ export * from './schemas';
 export * from './tokens';
 export * from './content';
 export * from './admin';
+export * from './photos';
