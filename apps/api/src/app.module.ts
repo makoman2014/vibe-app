@@ -1,14 +1,17 @@
 import { Module, RequestMethod } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
-import { validateEnv } from './config/env';
+import { validateEnv, type Env } from './config/env';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
+import { ContentModule } from './content/content.module';
+import { FeedbackModule } from './feedback/feedback.module';
 import { HealthModule } from './health/health.module';
+import { LibraryModule } from './library/library.module';
 import { MailModule } from './mail/mail.module';
 import { UsersModule } from './users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -37,13 +40,21 @@ import { PrismaModule } from './prisma/prisma.module';
         transport: process.env.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
       },
     }),
-    // Default: 100 requests per minute per IP. Auth routes get stricter limits in Phase 7.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    // Default: 100 requests per minute per IP (RATE_LIMIT_PER_MIN). Auth routes are stricter.
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => [
+        { ttl: 60_000, limit: config.get('RATE_LIMIT_PER_MIN', { infer: true }) },
+      ],
+    }),
     PrismaModule,
     MailModule,
     HealthModule,
     AuthModule,
     UsersModule,
+    ContentModule,
+    LibraryModule,
+    FeedbackModule,
   ],
   // Order matters: rate limit first, then authentication, then roles.
   providers: [
