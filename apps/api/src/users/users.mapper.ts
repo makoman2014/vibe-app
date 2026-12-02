@@ -12,7 +12,7 @@ export function toMeResponse(user: User & { preferences: UserPreferences | null 
     preferences: {
       interests: user.preferences?.interests ?? [],
       goal: user.preferences?.goal ?? null,
-      analyticsOptIn: user.preferences?.analyticsOptIn ?? true,
+      analyticsOptIn: user.preferences?.analyticsOptIn ?? false,
       onboardingCompleted: Boolean(user.preferences?.onboardingCompletedAt),
     },
   };
