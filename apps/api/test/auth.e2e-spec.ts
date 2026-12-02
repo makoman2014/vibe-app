@@ -5,7 +5,7 @@ import { JWT_AUDIENCE, JWT_ISSUER } from '../src/auth/tokens.service';
 import { MailService } from '../src/mail/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { UsersService } from '../src/users/users.service';
-import { createTestApp, fakeIp, uniqueEmail } from './helpers';
+import { createTestApp, fakeIp, testEmailDomain, uniqueEmail } from './helpers';
 
 /**
  * Security-focused end-to-end tests for authentication and the /me endpoints.
@@ -24,7 +24,7 @@ describe('Auth and /me (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.user.deleteMany({ where: { email: { endsWith: '@e2e.vibe.test' } } });
+    await prisma.user.deleteMany({ where: { email: { endsWith: `@${testEmailDomain}` } } });
     await app.close();
   });
 

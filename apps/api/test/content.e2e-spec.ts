@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { createTestApp, fakeIp, uniqueEmail } from './helpers';
+import { createTestApp, fakeIp, testEmailDomain, uniqueEmail } from './helpers';
 
 /**
  * Content, search, home, saves, collections, reactions and feedback.
@@ -63,7 +63,7 @@ describe('Content and library (e2e)', () => {
 
   afterAll(async () => {
     await prisma.contentItem.deleteMany({ where: { slug: { in: hiddenSlugs } } });
-    await prisma.user.deleteMany({ where: { email: { endsWith: '@e2e.vibe.test' } } });
+    await prisma.user.deleteMany({ where: { email: { endsWith: `@${testEmailDomain}` } } });
     await app.close();
   });
 
