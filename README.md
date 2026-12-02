@@ -19,7 +19,7 @@
 - **Node.js 22** (`.nvmrc`-ում է։ `nvm use`)
 - **pnpm 10** (`corepack enable` բավական է, տարբերակը վերցվում է `package.json`-ից)
 - **Docker** (տեղական PostgreSQL-ի և email-ի փորձարկման համար)
-- Mobile-ի համար՝ հեռախոսում **Expo Go** կամ iOS Simulator / Android Emulator
+- Mobile-ի համար՝ **Xcode** (iOS Simulator) կամ Android Studio (Emulator)։ Expo Go-ն չի բավարարում, քանի որ հավելվածն ունի native կարգավորումներ (config plugin-ներ)
 
 ## Առաջին գործարկում
 
@@ -48,7 +48,8 @@ pnpm dev
 
 - API: http://localhost:3000/v1/health (API փաստաթղթերը՝ http://localhost:3000/docs, միայն ոչ production միջավայրում)
 - Admin: http://localhost:3001
-- Mobile: Expo-ն terminal-ում ցույց կտա QR code, սկանավորեք Expo Go-ով
+- Mobile (iOS Simulator): `pnpm --filter @vibe/mobile ios`։ Առաջին անգամ build-ը տևում է մի քանի րոպե, հետո JS-ի փոփոխությունները երևում են անմիջապես։ Եթե API-ն այլ port-ի վրա է, փոխեք `EXPO_PUBLIC_API_URL`-ը `apps/mobile/.env`-ում
+- `ios/` և `android/` թղթապանակները ստեղծվում են ավտոմատ (`expo prebuild`) և Git չեն մտնում։ Native փոփոխությունները արվում են config plugin-ներով (`apps/mobile/plugins/`), օրինակ iOS 27-ի UIScene ուղղումը
 
 ## Հիմնական հրամաններ
 

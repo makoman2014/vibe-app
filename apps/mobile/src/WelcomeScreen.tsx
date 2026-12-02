@@ -1,5 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, minTouchTarget, radius, spacing } from '@vibe/shared';
+import { colors, spacing, radius } from '@vibe/shared';
+import { Text as RNText, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button } from './ui/Button';
+import { Text } from './ui/Text';
+import { fonts } from './ui/theme';
 
 const tiles = [
   { key: 'pose', label: 'Poses', color: colors.section.pose },
@@ -8,35 +12,31 @@ const tiles = [
   { key: 'beauty', label: 'Beauty', color: colors.section.beauty },
 ] as const;
 
-type Props = { onStart?: () => void };
+type Props = { onStart?: () => void; onSignIn?: () => void };
 
-export function WelcomeScreen({ onStart }: Props) {
+export function WelcomeScreen({ onStart, onSignIn }: Props) {
   return (
-    <View style={styles.root}>
+    <SafeAreaView style={styles.root}>
       <View style={styles.grid}>
         {tiles.map((t) => (
           <View key={t.key} style={[styles.tile, { backgroundColor: t.color }]}>
-            <Text style={styles.tileLabel}>{t.label}</Text>
+            <Text variant="label" style={styles.tileLabel}>
+              {t.label}
+            </Text>
           </View>
         ))}
       </View>
-      <Text accessibilityRole="header" style={styles.logo}>
-        VIBE<Text style={{ color: colors.primary }}>✦</Text>
+      <Text variant="display" style={styles.logo}>
+        VIBE<RNText style={{ color: colors.primary }}>✦</RNText>
       </Text>
-      <Text style={styles.tagline}>
+      <Text muted style={styles.tagline}>
         From an idea to ready content. Poses, Reels and outfits in one place.
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onStart}
-        style={({ pressed }) => [
-          styles.cta,
-          { backgroundColor: pressed ? colors.primaryPressed : colors.primary },
-        ]}
-      >
-        <Text style={styles.ctaText}>Get started</Text>
-      </Pressable>
-    </View>
+      <View style={styles.actions}>
+        <Button title="Get started" onPress={onStart} />
+        <Button title="I already have an account" variant="text" onPress={onSignIn} />
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -57,15 +57,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileLabel: { color: colors.text, fontWeight: '600', fontSize: 15 },
-  logo: { fontSize: 56, fontWeight: '700', color: colors.text },
-  tagline: { fontSize: 18, lineHeight: 26, color: colors.textMuted, textAlign: 'center' },
-  cta: {
-    alignSelf: 'stretch',
-    minHeight: Math.max(56, minTouchTarget),
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { color: colors.onPrimary, fontWeight: '600', fontSize: 17 },
+  tileLabel: { fontSize: 15 },
+  logo: { fontSize: 56, lineHeight: 64, fontFamily: fonts.heading },
+  tagline: { fontSize: 18, lineHeight: 26, textAlign: 'center' },
+  actions: { alignSelf: 'stretch', gap: spacing.sm },
 });
