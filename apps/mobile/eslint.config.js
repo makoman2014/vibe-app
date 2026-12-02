@@ -2,4 +2,20 @@
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
-module.exports = defineConfig([expoConfig, { ignores: ['dist/*', '.expo/*'] }]);
+module.exports = defineConfig([
+  expoConfig,
+  { ignores: ['dist/*', '.expo/*', 'ios/*', 'android/*'] },
+  {
+    files: ['**/*.test.js'],
+    languageOptions: {
+      globals: {
+        describe: 'readonly',
+        it: 'readonly',
+        expect: 'readonly',
+        jest: 'readonly',
+        __dirname: 'readonly',
+        require: 'readonly',
+      },
+    },
+  },
+]);

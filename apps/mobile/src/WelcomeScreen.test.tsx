@@ -16,4 +16,11 @@ describe('WelcomeScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
+
+  it('offers sign-in for existing users', () => {
+    const onSignIn = jest.fn();
+    render(<WelcomeScreen onSignIn={onSignIn} />);
+    fireEvent.press(screen.getByRole('button', { name: 'I already have an account' }));
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+  });
 });
