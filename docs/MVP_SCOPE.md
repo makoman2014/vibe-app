@@ -39,7 +39,7 @@
 | AI pose matching, wardrobe upload | v2+ | Privacy (դեմքեր) և բարդություն |
 | Shared moodboards, content calendar | v2+ | — |
 | Social feed, chat, video editor, marketplace, AI photo generation | Չի պլանավորված | Կոնցեպտը հստակ բացառում է |
-| User photo uploads | Չկա MVP-ում | Privacy, անչափահասներ |
+| User photo uploads | Չկա MVP-ում → **v2-ում ավելացվեց** (գաղտնի, միայն տիրոջ համար, տե՛ս PRIVACY.md §7) | Privacy, անչափահասներ |
 
 ## Ենթադրություններ (փոխելի)
 

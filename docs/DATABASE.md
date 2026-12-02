@@ -296,6 +296,18 @@ Master Prompt-ը նշում է subscriptions, payments, notifications։ Դրան
 | `ai_usage` | user_id, feature, input_tokens, output_tokens, cost_usd, cache_hit, created_at |
 | `beauty_details` | content_id, look_type, hair_length, products (text[]), disclaimer_shown |
 
+## 6a. v2. `user_photos` (ստեղծված, migration `20261202210000_user_photos`)
+
+| Սյունակ | Նշանակություն |
+| --- | --- |
+| `user_id` → users (CASCADE) | Տերը։ Միայն նա է տեսնում |
+| `storage_key` (unique) | `user-photos/YYYY/MM/<uuid>.jpg` գաղտնի bucket-ում (առանց user id-ի) |
+| `status` (`photo_status`: pending, active, blocked) | pending = upload URL տրված, ֆայլը դեռ հաստատված չէ |
+| `size_bytes`, `width`, `height` | Սերվերի ստուգումից հետո (EXIF-ը ջնջած) |
+| `users.avatar_photo_id` → user_photos (SET NULL, unique) | Profile նկարը. app-ը ստուգում է, որ դա տիրոջ active նկարն է |
+
+Indexes. `(user_id, status, created_at DESC)` ցուցակի համար, `(status, created_at)` չհաստատված upload-ների մաքրման համար։ Մանրամասները՝ PRIVACY.md §7։
+
 ## 7. Migrations — կանոններ
 
 1. Schema-ն փոխվում է միայն `schema.prisma`-ում → `prisma migrate dev --create-only` → SQL-ը ստուգվում է code review-ում → commit։

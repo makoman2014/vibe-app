@@ -54,8 +54,8 @@ Sentry-ն (errors) և PostHog-ը (analytics) v1.1-ում են։
 
 1. **Neon.** Ստեղծել project (region EU), branch-եր `main` և `staging`։ Պատճենել երկու **direct** (ոչ pooled) connection string-ը `sslmode=require`-ով։
 2. **Resend.** Ավելացնել domain-ը, DNS record-ները, ստեղծել API key։
-3. **Cloudflare R2.** Ստեղծել bucket `vibe-staging` և `vibe-prod`, API token միայն այդ bucket-ների համար, CORS՝ admin domain-ի համար (PUT)։
-4. **Render.** New → Blueprint → ընտրել `makoman2014/vibe-app` repo-ն։ Render-ը կարդում է `render.yaml`-ը և հարցնում է `sync: false` արժեքները (DATABASE_URL, RESEND_API_KEY, EMAIL_FROM, R2_*, CDN_BASE_URL, admin-ի API_URL)։ `JWT_ACCESS_SECRET`-ը Render-ը ստեղծում է ինքը։
+3. **Cloudflare R2.** Ստեղծել bucket `vibe-staging` և `vibe-prod`, API token միայն այդ bucket-ների համար, CORS՝ admin domain-ի համար (PUT)։ Օգտատիրոջ նկարների համար (v2) ստեղծել **առանձին գաղտնի** bucket-ներ `vibe-staging-private` և `vibe-prod-private`. **ոչ մի public domain կամ CDN** դրանց վրա, նույն API token-ը, CORS պետք չէ (app-ը native է)։ Միացնել Cloudflare-ի **CSAM Scanning Tool**-ը։
+4. **Render.** New → Blueprint → ընտրել `makoman2014/vibe-app` repo-ն։ Render-ը կարդում է `render.yaml`-ը և հարցնում է `sync: false` արժեքները (DATABASE_URL, RESEND_API_KEY, EMAIL_FROM, R2_* (ներառյալ R2_PRIVATE_BUCKET), CDN_BASE_URL, admin-ի API_URL)։ `JWT_ACCESS_SECRET`-ը Render-ը ստեղծում է ինքը։
 5. **Render deploy hooks.** Ամեն service-ի Settings → Deploy Hook. պատճենել (6 հատ)։
 6. **GitHub.** Settings → Environments.
    - `staging`. secrets `RENDER_HOOK_API`, `RENDER_HOOK_ADMIN`, `RENDER_HOOK_CRON` (staging-ի hook-երը), variable `STAGING_API_URL` (օր.՝ `https://vibe-api-staging.onrender.com`)։
@@ -68,7 +68,7 @@ Sentry-ն (errors) և PostHog-ը (analytics) v1.1-ում են։
 
 | Որտեղ | Անուն | Ով է ստեղծում |
 | --- | --- | --- |
-| Render (API + cron) | `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `CDN_BASE_URL` | Դուք, §3 |
+| Render (API + cron) | `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PRIVATE_BUCKET`, `CDN_BASE_URL` | Դուք, §3 |
 | Render (env group) | `JWT_ACCESS_SECRET` | Render (`generateValue`) |
 | Render (admin) | `API_URL` | Դուք |
 | GitHub environments | `RENDER_HOOK_API`, `RENDER_HOOK_ADMIN`, `RENDER_HOOK_CRON` | Դուք |
