@@ -107,6 +107,15 @@ export const envSchema = z
         message: 'Emails must really be sent outside local development',
       });
     }
+    // The reset email must open on any phone or computer: a custom scheme such as
+    // vibe:// only works where the app is installed, and mail apps often block it.
+    if (deployed && !env.PASSWORD_RESET_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PASSWORD_RESET_URL'],
+        message: 'Must be an https link (the admin /reset-password page) outside local development',
+      });
+    }
     if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
       ctx.addIssue({
         code: 'custom',

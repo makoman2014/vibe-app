@@ -96,8 +96,9 @@ export default function Explore() {
 
   const meta = useCategories();
   const list = useContentList(type, filters);
-  // Search covers all types, as the placeholder says.
-  const search = useSearch(debounced);
+  // Search covers all types, as the placeholder says; the tabs then filter the results.
+  const [searchType, setSearchType] = useState<BrowsableType | 'all'>('all');
+  const search = useSearch(debounced, searchType === 'all' ? undefined : searchType);
 
   useEffect(() => {
     if (searching && search.isSuccess) addRecent(debounced);
@@ -143,22 +144,26 @@ export default function Explore() {
           ) : null}
         </View>
         <View style={styles.segment} accessibilityRole="tablist">
-          {SEGMENTS.map((s) => {
-            const on = s.type === type;
-            return (
-              <Pressable
-                key={s.type}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => switchType(s.type)}
-                style={[styles.segmentItem, on ? styles.segmentOn : null]}
-              >
-                <Text variant="label" color={on ? colors.onPrimary : colors.text}>
-                  {s.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {(searching ? [{ type: 'all' as const, label: 'All' }, ...SEGMENTS] : SEGMENTS).map(
+            (s) => {
+              const on = searching ? s.type === searchType : s.type === type;
+              return (
+                <Pressable
+                  key={s.type}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() =>
+                    searching ? setSearchType(s.type) : s.type !== 'all' && switchType(s.type)
+                  }
+                  style={[styles.segmentItem, on ? styles.segmentOn : null]}
+                >
+                  <Text variant="label" color={on ? colors.onPrimary : colors.text}>
+                    {s.label}
+                  </Text>
+                </Pressable>
+              );
+            },
+          )}
         </View>
         {!searching ? (
           <ScrollView

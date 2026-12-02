@@ -71,8 +71,8 @@ test('guest save → register → idea saved, collections, reactions, profile', 
     .first()
     .click();
   await btn(page, 'Save').click();
-  await expect(page.getByText('Sign in to save ideas and build collections.')).toBeVisible();
-  await btn(page, 'New here? Create an account').click();
+  await expect(page.getByText('Save ideas with a free account')).toBeVisible();
+  await btn(page, 'Create a free account').click();
   await input(page, 'Email').fill(email);
   await input(page, 'Password').fill('e2e mobile password');
   await page.getByRole('checkbox', { name: 'I’m 16 or older' }).click();
@@ -106,6 +106,36 @@ test('guest save → register → idea saved, collections, reactions, profile', 
   await expect(
     page.getByRole('link', { name: /Cup and window glance.*Saved/ }).first(),
   ).toBeVisible();
+});
+
+test('guest 👍 → sign in → the vote is done for them', async ({ page, request }) => {
+  const email = `e2e-react-${Date.now()}@e2e.vibe.test`;
+  const password = 'e2e react password';
+  const created = await request.post('http://localhost:3998/v1/auth/register', {
+    data: { email, password, ageConfirmed: true, termsAccepted: true },
+  });
+  expect(created.status()).toBe(201);
+
+  await onboardAsGuest(page);
+  await page
+    .getByRole('link', { name: /Cup and window glance/ })
+    .first()
+    .click();
+  await btn(page, 'Useful').click();
+  await expect(page.getByText('Rate ideas with a free account')).toBeVisible();
+  await btn(page, 'I already have an account').last().click();
+  await input(page, 'Email').fill(email);
+  await input(page, 'Password').fill(password);
+  const vote = page.waitForResponse(
+    (r) => r.url().includes('/reaction') && r.request().method() === 'PUT',
+  );
+  await btn(page, 'Sign in').click();
+  expect((await vote).status()).toBe(200);
+  await expect(page.getByText('How to pose')).toBeVisible();
+
+  // Back on the same pose, with the vote done.
+  await expect(page.getByText('Signed in. Thanks for the feedback.')).toBeVisible();
+  expect((await vote).request().postDataJSON()).toEqual({ value: 'up' });
 });
 
 test('sign-in shows one message for wrong credentials', async ({ page }) => {

@@ -75,8 +75,8 @@ services:
         sync: false
       - key: CORS_ORIGINS # the admin is server-side only; keep empty unless a browser client needs it
         value: ''
-      - key: PASSWORD_RESET_URL
-        value: vibe://reset-password
+      - key: PASSWORD_RESET_URL # public page on the admin service; change if its host differs
+        value: https://vibe-admin-staging.onrender.com/reset-password
 
   - type: web
     name: vibe-admin-staging
@@ -153,8 +153,8 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: ''
-      - key: PASSWORD_RESET_URL
-        value: vibe://reset-password
+      - key: PASSWORD_RESET_URL # public page on the admin service; change if its host differs
+        value: https://vibe-admin.onrender.com/reset-password
 
   - type: web
     name: vibe-admin

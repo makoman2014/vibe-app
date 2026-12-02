@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { persistDehydrateOptions, queryClient, queryPersister } from '../src/api/query-client';
+import { AfterAuthNotice } from '../src/auth/AfterAuthNotice';
 import { useSession } from '../src/auth/session';
 import { useLocalPrefsHydrated } from '../src/state/local-prefs';
 import { fontAssets } from '../src/ui/theme';
@@ -46,6 +47,7 @@ export default function RootLayout() {
         }}
       >
         <ToastProvider>
+          <AfterAuthNotice />
           <StatusBar style="dark" />
           <Stack
             screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}
@@ -55,6 +57,7 @@ export default function RootLayout() {
               options={{ presentation: 'formSheet', sheetAllowedDetents: [0.6, 1] }}
             />
             <Stack.Screen name="sign-in" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="join" options={{ presentation: 'modal' }} />
           </Stack>
         </ToastProvider>
       </PersistQueryClientProvider>

@@ -88,3 +88,20 @@ test('editor flow: draft → publish refused without cover → publish → unpub
   await page.goto('/content');
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test('password reset page from the email is public and refuses a bad link', async ({ page }) => {
+  await page.goto('/reset-password?token=not-a-real-token-but-long-enough-0123');
+  await expect(page).toHaveURL(/\/reset-password/);
+  await expect(page.locator('meta[name=referrer]')).toHaveAttribute('content', 'no-referrer');
+
+  await page.fill('input[name=password]', 'new password 123');
+  await page.fill('input[name=confirm]', 'different 123');
+  await page.click('button[type=submit]');
+  await expect(page.locator('.errors')).toContainText('do not match');
+
+  // The form is cleared after each try (React form actions), so fill both again.
+  await page.fill('input[name=password]', 'new password 123');
+  await page.fill('input[name=confirm]', 'new password 123');
+  await page.click('button[type=submit]');
+  await expect(page.locator('.errors')).toContainText('invalid or has expired');
+});

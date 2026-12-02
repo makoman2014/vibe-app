@@ -71,10 +71,11 @@ Sentry-ն (errors) և PostHog-ը (analytics) v1.1-ում են։
 | Render (API + cron) | `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `CDN_BASE_URL` | Դուք, §3 |
 | Render (env group) | `JWT_ACCESS_SECRET` | Render (`generateValue`) |
 | Render (admin) | `API_URL` | Դուք |
+| Render (API) | `PASSWORD_RESET_URL` = admin-ի `https://…/reset-password` էջը (գրված է `render.yaml`-ում, փոխել, եթե admin-ի հասցեն այլ է) | `render.yaml` |
 | GitHub environments | `RENDER_HOOK_API`, `RENDER_HOOK_ADMIN`, `RENDER_HOOK_CRON` | Դուք |
 | EAS | `EXPO_PUBLIC_API_URL` (գաղտնիք չէ) | `eas.json` |
 
-API-ն **չի միանում**, եթե staging/production-ում բացակայում է պարտադիր արժեք, օգտագործված է repo-ի secret, կամ `CORS_ORIGINS`-ը `*` է (Phase 12)։
+API-ն **չի միանում**, եթե staging/production-ում բացակայում է պարտադիր արժեք, օգտագործված է repo-ի secret, `CORS_ORIGINS`-ը `*` է (Phase 12), կամ `PASSWORD_RESET_URL`-ը `https://` չէ։ Գաղտնաբառի վերականգնման email-ի link-ը բացում է admin-ի public էջ, որը աշխատում է ցանկացած հեռախոսում և համակարգչում։
 
 ## 5. Rollback և migration-ներ
 
