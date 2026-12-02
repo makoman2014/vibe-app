@@ -50,8 +50,12 @@ describe('validateEnv', () => {
       RESEND_API_KEY: 're_test',
       JWT_ACCESS_SECRET: 'Q7m+v2Lx9pR4tW8zK1nB6cY3hJ5dF0gS',
       CORS_ORIGINS: 'https://admin.vibe.example',
+      PASSWORD_RESET_URL: 'https://admin.vibe.example/reset-password',
     };
     expect(() => validateEnv(good)).not.toThrow();
+    expect(() => validateEnv({ ...good, PASSWORD_RESET_URL: 'vibe://reset-password' })).toThrow(
+      /PASSWORD_RESET_URL/,
+    );
     for (const secret of [
       'ci-only-secret-that-is-long-enough-0123456789',
       'e2e-only-secret-that-is-long-enough-0123456789',

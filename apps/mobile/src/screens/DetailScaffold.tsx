@@ -10,7 +10,7 @@ import { useDetail } from '../api/queries';
 import { capitalize } from '../lib/format';
 import { ContentTile } from '../ui/ContentTile';
 import { Icon } from '../ui/Icon';
-import { Reactions, SaveButton } from '../ui/IdeaActions';
+import { AddToCollectionButton, Reactions, SaveButton } from '../ui/IdeaActions';
 import { IconButton } from '../ui/Screen';
 import { ErrorState, SkeletonBlock } from '../ui/States';
 import { Text } from '../ui/Text';
@@ -111,6 +111,7 @@ export function DetailScaffold({ type, slug, relatedTitle, children }: Props) {
               </View>
               <Text variant="display">{item.title}</Text>
               <Text muted>{item.summary}</Text>
+              <AddToCollectionButton contentId={item.id} />
               {children(item)}
               <Reactions card={item} />
               {item.related.length > 0 ? (

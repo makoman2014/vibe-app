@@ -21,6 +21,8 @@ function secondsLeft(jwt: string | undefined): number {
  * and sends signed-out visitors to /login.
  */
 export async function middleware(req: NextRequest) {
+  // Public pages: the sign-in form and the password-reset link from emails.
+  if (req.nextUrl.pathname === '/reset-password') return NextResponse.next();
   const isLogin = req.nextUrl.pathname === '/login';
   const access = req.cookies.get(ACCESS_COOKIE)?.value;
   const refresh = req.cookies.get(REFRESH_COOKIE)?.value;

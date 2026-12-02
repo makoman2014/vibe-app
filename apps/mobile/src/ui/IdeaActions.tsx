@@ -3,24 +3,29 @@ import { colors, minTouchTarget, radius, spacing } from '@vibe/shared';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useReact, useToggleSave } from '../api/queries';
-import { useSession } from '../auth/session';
+import { useSession, type PendingAction } from '../auth/session';
+import { Button } from './Button';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { useToast } from './Toast';
 
-/** Sends a guest to sign in; the idea is saved right after (UI/UX spec §4.7). */
-function useRequireAccount() {
+/**
+ * Guests first see a short explanation (app/join.tsx), not a sudden sign-in form.
+ * After they sign in or register, the action they tapped is done for them
+ * (UI/UX spec §4.7).
+ */
+export function useRequireAccount() {
   const signedIn = useSession((s) => s.status === 'signedIn');
-  const setPendingSave = useSession((s) => s.setPendingSave);
-  return (contentId?: string): boolean => {
+  const setPendingAction = useSession((s) => s.setPendingAction);
+  return (action: PendingAction): boolean => {
     if (signedIn) return true;
-    if (contentId) setPendingSave(contentId);
-    router.push({ pathname: '/sign-in', params: { reason: 'save' } });
+    setPendingAction(action);
+    router.push({ pathname: '/join', params: { reason: action.kind } });
     return false;
   };
 }
 
-/** Bookmark toggle. Long press opens "Save to collection". */
+/** Bookmark toggle. Long press (or the "Add to collection" button) opens collections. */
 export function SaveButton({ card }: { card: Pick<ContentCard, 'id' | 'isSaved' | 'title'> }) {
   const toggle = useToggleSave();
   const toast = useToast();
@@ -34,7 +39,7 @@ export function SaveButton({ card }: { card: Pick<ContentCard, 'id' | 'isSaved' 
       accessibilityState={{ selected: saved }}
       hitSlop={6}
       onPress={() => {
-        if (!requireAccount(card.id)) return;
+        if (!requireAccount({ kind: 'save', contentId: card.id })) return;
         toggle.mutate(
           { card, save: !saved },
           { onError: () => toast('Couldn’t update saved. Try again.') },
@@ -42,7 +47,7 @@ export function SaveButton({ card }: { card: Pick<ContentCard, 'id' | 'isSaved' 
         toast(saved ? 'Removed from saved' : 'Saved');
       }}
       onLongPress={() => {
-        if (!requireAccount(card.id)) return;
+        if (!requireAccount({ kind: 'collection', contentId: card.id })) return;
         router.push({ pathname: '/save-to-collection', params: { contentId: card.id } });
       }}
       style={({ pressed }) => [
@@ -59,6 +64,22 @@ export function SaveButton({ card }: { card: Pick<ContentCard, 'id' | 'isSaved' 
   );
 }
 
+/** Visible way to add an idea to a collection (long press is not discoverable). */
+export function AddToCollectionButton({ contentId }: { contentId: string }) {
+  const requireAccount = useRequireAccount();
+  return (
+    <Button
+      title="Add to collection"
+      variant="secondary"
+      icon={<Icon name="plus" size={18} color={colors.text} />}
+      onPress={() => {
+        if (!requireAccount({ kind: 'collection', contentId })) return;
+        router.push({ pathname: '/save-to-collection', params: { contentId } });
+      }}
+    />
+  );
+}
+
 /** "Was this useful?" 👍 / 👎. Tapping the active vote removes it. */
 export function Reactions({ card }: { card: Pick<ContentCard, 'id' | 'myReaction'> }) {
   const react = useReact();
@@ -66,7 +87,7 @@ export function Reactions({ card }: { card: Pick<ContentCard, 'id' | 'myReaction
   const toast = useToast();
   const current = card.myReaction ?? null;
   const vote = (value: ReactionValue) => {
-    if (!requireAccount()) return;
+    if (!requireAccount({ kind: 'react', contentId: card.id, value })) return;
     const next = current === value ? null : value;
     react.mutate({ id: card.id, value: next, previous: current });
     if (next) toast('Thanks for the feedback');
