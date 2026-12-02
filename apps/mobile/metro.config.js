@@ -13,4 +13,11 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, 'node_modules'),
 ];
 
+// Web (used for e2e tests): prefer the packages' React Native builds. zustand's
+// ESM build uses import.meta, which Metro's web bundle cannot run.
+config.resolver.unstable_conditionsByPlatform = {
+  ...config.resolver.unstable_conditionsByPlatform,
+  web: ['browser', 'react-native'],
+};
+
 module.exports = config;

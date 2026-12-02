@@ -18,10 +18,12 @@
     "db:up": "docker compose up -d postgres mailpit",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @vibe/api prisma:migrate:dev",
-    "db:seed": "pnpm --filter @vibe/api prisma:seed"
+    "db:seed": "pnpm --filter @vibe/api prisma:seed",
+    "test:e2e:ui": "playwright test --config e2e/playwright.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
+    "@playwright/test": "1.63.0",
     "eslint": "9.39.5",
     "globals": "16.5.0",
     "prettier": "3.6.2",

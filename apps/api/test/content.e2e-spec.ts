@@ -154,6 +154,13 @@ describe('Content and library (e2e)', () => {
       expect(prefix.body.items.map((i: { slug: string }) => i.slug)).toContain('cafe-cup-glance');
       const typo = await http().get('/v1/search?q=Cup%20windw').expect(200);
       expect(typo.body.items.map((i: { slug: string }) => i.slug)).toContain('cafe-cup-glance');
+      // Accents are ignored both ways: "cafe" finds "café" and "café" finds it too.
+      const plain = await http().get('/v1/search?q=cafe').expect(200);
+      expect(plain.body.items.map((i: { slug: string }) => i.slug)).toContain('cafe-cup-glance');
+      const accented = await http()
+        .get(`/v1/search?q=${encodeURIComponent('café')}`)
+        .expect(200);
+      expect(accented.body.items.map((i: { slug: string }) => i.slug)).toContain('cafe-cup-glance');
       const onlyReels = await http().get('/v1/search?q=wind&type=reel').expect(200);
       expect(onlyReels.body.items.every((i: { type: string }) => i.type === 'reel')).toBe(true);
       await http().get('/v1/search?q=a').expect(400);

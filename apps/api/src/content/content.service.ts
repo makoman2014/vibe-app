@@ -243,9 +243,13 @@ export class ContentService {
       WHERE status = 'published'
         AND published_at <= now()
         ${typeFilter}
-        AND (search_vector @@ to_tsquery('simple', ${tsQuery}) OR title % ${query.q})
+        AND (
+          search_vector @@ to_tsquery('simple', unaccent(${tsQuery}))
+          OR unaccent(title) % unaccent(${query.q})
+        )
       ORDER BY
-        ts_rank(search_vector, to_tsquery('simple', ${tsQuery})) + similarity(title, ${query.q}) DESC,
+        ts_rank(search_vector, to_tsquery('simple', unaccent(${tsQuery})))
+          + similarity(unaccent(title), unaccent(${query.q})) DESC,
         published_at DESC
       LIMIT ${query.limit}
     `;
