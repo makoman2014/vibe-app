@@ -33,7 +33,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - name: iOS prebuild includes the UIScene fix (iOS 27 launch crash)
+      - name: iOS prebuild includes the Xcode 27 / iOS 27 fixes
         working-directory: apps/mobile
         run: |
           npx expo prebuild --platform ios --no-install --clean
@@ -41,6 +41,7 @@ jobs:
           grep -q 'SceneDelegate.swift in Sources' ios/VIBE.xcodeproj/project.pbxproj
           grep -q 'self.launchOptions = launchOptions' ios/VIBE/AppDelegate.swift
           ! grep -q 'window = UIWindow(frame' ios/VIBE/AppDelegate.swift
+          grep -q 'pods deployment target' ios/Podfile
       - name: iOS JavaScript bundle builds
         working-directory: apps/mobile
         run: npx expo export --platform ios --output-dir /tmp/vibe-ios-export
