@@ -102,6 +102,8 @@ export interface CursorPage<T> {
 export const healthResponseSchema = z.object({
   status: z.literal('ok'),
   version: z.string(),
+  /** Git commit of the running build (set by the host), so a deploy can be verified. */
+  commit: z.string().nullable(),
   uptimeSec: z.number().nonnegative(),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;

@@ -21,6 +21,8 @@ export class HealthController {
     return {
       status: 'ok',
       version: process.env.npm_package_version ?? '0.0.0',
+      // Render sets RENDER_GIT_COMMIT; the deploy workflow waits for the expected commit.
+      commit: process.env.RENDER_GIT_COMMIT ?? process.env.GIT_COMMIT ?? null,
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
     };
   }
