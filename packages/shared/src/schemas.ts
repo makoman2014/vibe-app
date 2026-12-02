@@ -13,8 +13,8 @@ export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   displayName: z.string().trim().min(1).max(60).optional(),
-  ageConfirmed: z.literal(true, { errorMap: () => ({ message: 'You must be 16 or older' }) }),
-  termsAccepted: z.literal(true, { errorMap: () => ({ message: 'You must accept the terms' }) }),
+  ageConfirmed: z.literal(true, { error: 'You must be 16 or older' }),
+  termsAccepted: z.literal(true, { error: 'You must accept the terms' }),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 

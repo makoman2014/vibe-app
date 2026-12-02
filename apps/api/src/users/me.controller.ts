@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Put } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import {
   preferencesSchema,
@@ -28,6 +29,13 @@ export class MeController {
     @Body(new ZodValidationPipe(updateMeSchema)) body: UpdateMeInput,
   ): Promise<MeResponse> {
     return this.users.updateMe(user.id, body);
+  }
+
+  /** Download all personal data (GDPR access and portability). */
+  @Get('export')
+  @Throttle({ default: { limit: 5, ttl: 60 * 60_000 } })
+  exportData(@CurrentUser() user: AuthUser): Promise<Record<string, unknown>> {
+    return this.users.exportData(user.id);
   }
 
   @Delete()

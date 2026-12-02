@@ -55,6 +55,7 @@ export function endpoints(api: ApiClient) {
     me: () => api.request<MeResponse>('/me'),
     updateMe: (body: UpdateMeInput) => api.request<MeResponse>('/me', { method: 'PATCH', body }),
     deleteMe: () => api.request<void>('/me', { method: 'DELETE' }),
+    exportMe: () => api.request<Record<string, unknown>>('/me/export'),
     putPreferences: (body: PreferencesInput) =>
       api.request<MeResponse['preferences']>('/me/preferences', { method: 'PUT', body }),
 

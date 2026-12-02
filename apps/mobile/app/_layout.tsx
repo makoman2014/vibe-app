@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { queryClient, queryPersister } from '../src/api/query-client';
+import { persistDehydrateOptions, queryClient, queryPersister } from '../src/api/query-client';
 import { useSession } from '../src/auth/session';
 import { useLocalPrefsHydrated } from '../src/state/local-prefs';
 import { fontAssets } from '../src/ui/theme';
@@ -42,6 +42,7 @@ export default function RootLayout() {
           persister: queryPersister,
           maxAge: 24 * 60 * 60_000,
           buster: CACHE_BUSTER,
+          dehydrateOptions: persistDehydrateOptions,
         }}
       >
         <ToastProvider>

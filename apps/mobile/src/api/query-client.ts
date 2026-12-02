@@ -21,3 +21,21 @@ export const queryPersister = createAsyncStoragePersister({
   key: 'vibe.queryCache',
   throttleTime: 2000,
 });
+
+/**
+ * Only public content is written to the device (unencrypted AsyncStorage): ideas,
+ * categories and search results. The user's own lists (saves, collections) stay in
+ * memory and are fetched again after a restart.
+ */
+const PERSISTED_KEYS = new Set(['home', 'categories', 'list', 'detail', 'search']);
+
+export const persistDehydrateOptions = {
+  shouldDehydrateQuery: (query: { queryKey: readonly unknown[]; state: { status: string } }) =>
+    query.state.status === 'success' && PERSISTED_KEYS.has(String(query.queryKey[0])),
+};
+
+/** Sign-out, account deletion, expired session: forget everything, also on disk. */
+export async function clearQueryCache(): Promise<void> {
+  queryClient.clear();
+  await queryPersister.removeClient();
+}

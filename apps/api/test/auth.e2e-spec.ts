@@ -134,6 +134,43 @@ describe('Auth and /me (e2e)', () => {
     });
   });
 
+  describe('per-account lock', () => {
+    it('locks an account after 10 wrong passwords from different IPs, even for the right password', async () => {
+      const email = uniqueEmail('locked');
+      const password = 'right password 123';
+      await http()
+        .post('/v1/auth/register')
+        .set('X-Forwarded-For', fakeIp())
+        .send({ email, password, ageConfirmed: true, termsAccepted: true })
+        .expect(201);
+      for (let i = 0; i < 10; i++) {
+        await http()
+          .post('/v1/auth/login')
+          .set('X-Forwarded-For', fakeIp())
+          .send({ email, password: `wrong-${i}` })
+          .expect(401);
+      }
+      const res = await http()
+        .post('/v1/auth/login')
+        .set('X-Forwarded-For', fakeIp())
+        .send({ email, password })
+        .expect(429);
+      expect(res.body.error.code).toBe('RATE_LIMITED');
+      // Other accounts are not affected.
+      const other = uniqueEmail('not-locked');
+      await http()
+        .post('/v1/auth/register')
+        .set('X-Forwarded-For', fakeIp())
+        .send({ email: other, password, ageConfirmed: true, termsAccepted: true })
+        .expect(201);
+      await http()
+        .post('/v1/auth/login')
+        .set('X-Forwarded-For', fakeIp())
+        .send({ email: other, password })
+        .expect(200);
+    });
+  });
+
   describe('access token', () => {
     it('protects /v1/me by default', async () => {
       const res = await http().get('/v1/me').expect(401);
@@ -333,6 +370,42 @@ describe('Auth and /me (e2e)', () => {
         .set('Authorization', auth)
         .send({ interests: ['cooking'], goal: null })
         .expect(400);
+    });
+
+    it('purges sign-in tokens that can no longer be used', async () => {
+      const { email } = await register();
+      const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+      const before = await prisma.refreshToken.count({ where: { userId: user.id } });
+      expect(before).toBe(1);
+      const users = app.get(UsersService);
+      // Still valid: kept.
+      await users.purgeExpiredTokens();
+      expect(await prisma.refreshToken.count({ where: { userId: user.id } })).toBe(1);
+      // Expired two days ago: removed. (Only this user's token is moved back in time,
+      // so test files running in parallel keep their tokens.)
+      await prisma.refreshToken.updateMany({
+        where: { userId: user.id },
+        data: { expiresAt: new Date(Date.now() - 2 * 86_400_000) },
+      });
+      await users.purgeExpiredTokens();
+      expect(await prisma.refreshToken.count({ where: { userId: user.id } })).toBe(0);
+    });
+
+    it('exports all personal data without any secrets', async () => {
+      const { email, body } = await register();
+      const auth = `Bearer ${body.tokens.accessToken}`;
+      await http().get('/v1/me/export').expect(401);
+      const res = await http().get('/v1/me/export').set('Authorization', auth).expect(200);
+      expect(res.body).toMatchObject({
+        email,
+        preferences: { analyticsOptIn: false },
+        savedItems: [],
+        collections: [],
+        activeSessions: [expect.objectContaining({ createdAt: expect.any(String) })],
+      });
+      const raw = JSON.stringify(res.body);
+      expect(raw).not.toMatch(/passwordHash|tokenHash|argon2|\$argon/);
+      expect(raw).not.toContain(body.tokens.refreshToken);
     });
 
     it('deletes the account: locked at once, erased after the grace period', async () => {

@@ -5,6 +5,7 @@ import type { Env } from '../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { LoginAttemptsService } from './login-attempts.service';
 import { PasswordService } from './password.service';
 import { RolesGuard } from './roles.guard';
 import { TokensService } from './tokens.service';
@@ -19,7 +20,14 @@ import { TokensService } from './tokens.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, TokensService, JwtAuthGuard, RolesGuard],
+  providers: [
+    AuthService,
+    LoginAttemptsService,
+    PasswordService,
+    TokensService,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
   exports: [TokensService, PasswordService, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}

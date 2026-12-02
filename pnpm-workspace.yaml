@@ -8,3 +8,6 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - unrs-resolver
+# Security patches for transitive dependencies (Phase 12, see docs/SECURITY_CHECKLIST.md).
+overrides:
+  postcss@<8.5.34: ^8.5.34
