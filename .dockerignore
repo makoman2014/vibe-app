@@ -1,0 +1,16 @@
+# Keep images small and never copy local secrets or build output into them.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+apps/mobile/ios
+apps/mobile/android
+playwright-report
+test-results
+design
+.git

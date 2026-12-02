@@ -141,7 +141,7 @@ jobs:
           retention-days: 7
 
   docker:
-    name: API Docker image builds and starts
+    name: Docker images (API and admin) build and start
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -185,3 +185,15 @@ jobs:
             | grep -q accessToken
       - name: Container runs as non-root
         run: test "$(docker exec api id -u)" != "0"
+      - name: Admin image builds, starts and serves the login page with security headers
+        run: |
+          docker build -f apps/admin/Dockerfile -t vibe-admin:ci .
+          docker run -d --name admin --network host -e API_URL=http://localhost:3000/v1 -e PORT=3001 vibe-admin:ci
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:3001/login; then break; fi
+            sleep 1
+          done
+          curl -fsS -D headers.txt -o /dev/null http://localhost:3001/login
+          grep -qi "^content-security-policy:" headers.txt
+          grep -qi "^strict-transport-security:" headers.txt
+          test "$(docker exec admin id -u)" != "0"

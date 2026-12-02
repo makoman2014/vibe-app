@@ -1,4 +1,4 @@
-import type { NextConfig } from 'next';
+// Plain JavaScript (not .ts): the production image has no TypeScript to load a .ts config.
 
 const isDev = process.env.NODE_ENV !== 'production';
 
@@ -20,7 +20,8 @@ const csp = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@vibe/shared'],

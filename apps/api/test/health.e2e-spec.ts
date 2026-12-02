@@ -21,6 +21,7 @@ describe('Health (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/v1/health').expect(200);
     expect(res.body.status).toBe('ok');
     expect(typeof res.body.uptimeSec).toBe('number');
+    expect(res.body).toHaveProperty('commit');
     expect(res.headers['x-request-id']).toBeDefined();
   });
 

@@ -1,0 +1,72 @@
+name: Deploy
+
+# Staging: after CI passes on main. Production: only by hand (Actions → Deploy →
+# Run workflow), and the "production" GitHub environment asks a reviewer to approve.
+# Until the hosting accounts exist (repository variable DEPLOY_ENABLED=true), every
+# job is skipped, so this workflow never fails because of missing secrets.
+# Setup: docs/DEPLOYMENT.md.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.target == 'staging'))
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_API_URL }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Render deploys (API runs migrations before it switches)
+        env:
+          HOOKS: >-
+            ${{ secrets.RENDER_HOOK_API }}
+            ${{ secrets.RENDER_HOOK_ADMIN }}
+            ${{ secrets.RENDER_HOOK_CRON }}
+        run: ./scripts/render-deploy.sh $HOOKS
+      - name: Wait until the new API version is healthy
+        run: ./scripts/wait-healthy.sh "${{ vars.STAGING_API_URL }}/v1/health/ready" "${{ github.event.workflow_run.head_sha || github.sha }}"
+
+  production:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.target == 'production' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_API_URL }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Render deploys
+        env:
+          HOOKS: >-
+            ${{ secrets.RENDER_HOOK_API }}
+            ${{ secrets.RENDER_HOOK_ADMIN }}
+            ${{ secrets.RENDER_HOOK_CRON }}
+        run: ./scripts/render-deploy.sh $HOOKS
+      - name: Wait until the new API version is healthy
+        run: ./scripts/wait-healthy.sh "${{ vars.PRODUCTION_API_URL }}/v1/health/ready" "${{ github.sha }}"
