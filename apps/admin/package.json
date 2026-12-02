@@ -8,13 +8,14 @@
     "start": "next start --port 3001",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"admin: no tests yet (Phase 8)\""
+    "test": "jest"
   },
   "dependencies": {
     "@vibe/shared": "workspace:*",
     "next": "15.5.29",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.7",
@@ -23,6 +24,32 @@
     "@types/react-dom": "19.1.11",
     "eslint": "9.39.5",
     "eslint-config-next": "15.5.29",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "jest": "29.7.0",
+    "ts-jest": "29.4.4",
+    "@types/jest": "29.5.14"
+  },
+  "jest": {
+    "preset": "ts-jest",
+    "testEnvironment": "node",
+    "testMatch": [
+      "<rootDir>/src/**/*.test.ts"
+    ],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "transform": {
+      "^.+\\.tsx?$": [
+        "ts-jest",
+        {
+          "tsconfig": {
+            "jsx": "react-jsx",
+            "module": "commonjs",
+            "esModuleInterop": true,
+            "isolatedModules": true
+          }
+        }
+      ]
+    }
   }
 }

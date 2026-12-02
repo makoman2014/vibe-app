@@ -45,6 +45,14 @@ export const envSchema = z
     // Link opened from the reset email; the token is appended as ?token=...
     PASSWORD_RESET_URL: z.string().min(1).default('vibe://reset-password'),
 
+    // Object storage for images: Cloudflare R2 (S3-compatible). Unset = uploads disabled.
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_ACCESS_KEY_ID: z.string().optional(),
+    R2_SECRET_ACCESS_KEY: z.string().optional(),
+    R2_BUCKET: z.string().optional(),
+    // Override for other S3-compatible storage (e.g. MinIO in tests).
+    S3_ENDPOINT: z.string().url().optional(),
+
     // Public base URL of the image CDN (Cloudflare R2 + CDN). Empty = no image URLs yet.
     CDN_BASE_URL: z.string().url().optional(),
 

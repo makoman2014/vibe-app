@@ -12,6 +12,9 @@ import { generateOpaqueToken, sha256Hex } from './token.util';
 export const JWT_ISSUER = 'vibe-api';
 export const JWT_AUDIENCE = 'vibe-app';
 
+/** A rotated token replayed within this window is treated as a race, not as theft. */
+export const REUSE_GRACE_MS = 30_000;
+
 interface AccessPayload {
   sub: string;
   role: UserRole;
@@ -80,7 +83,16 @@ export class TokensService {
       });
       if (!current) return { kind: 'invalid' as const };
 
-      if (current.revokedAt) return { kind: 'reuse' as const, familyId: current.familyId };
+      if (current.revokedAt) {
+        // Two requests sent at the same moment with the same token (e.g. parallel page
+        // loads) are normal: the loser is refused, but the session is not killed.
+        const justRotated =
+          current.replacedBy !== null &&
+          now.getTime() - current.revokedAt.getTime() < REUSE_GRACE_MS;
+        return justRotated
+          ? { kind: 'invalid' as const }
+          : { kind: 'reuse' as const, familyId: current.familyId };
+      }
       if (current.expiresAt <= now || current.user.deletionRequestedAt) {
         return { kind: 'invalid' as const };
       }

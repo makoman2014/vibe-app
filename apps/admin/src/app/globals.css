@@ -1,0 +1,148 @@
+:root {
+  --bg: #fff8f0;
+  --surface: #ffffff;
+  --surface-alt: #ffe9d6;
+  --text: #1f1b24;
+  --muted: #5e5866;
+  --primary: #6b3fd4;
+  --primary-pressed: #4a2a9e;
+  --border: #e9e2da;
+  --error: #b3261e;
+  --ok: #1b7f5a;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    15px/1.5 Inter,
+    system-ui,
+    sans-serif;
+}
+a {
+  color: var(--primary);
+}
+h1 {
+  font-size: 26px;
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: 18px;
+  margin: 24px 0 8px;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+textarea {
+  min-height: 80px;
+}
+button,
+.button {
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+button:hover,
+.button:hover {
+  background: var(--primary-pressed);
+  color: #fff;
+}
+button.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+button.danger {
+  background: var(--error);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border-radius: 12px;
+  overflow: hidden;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.errors {
+  color: var(--error);
+  background: #fdecea;
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.notice {
+  background: var(--surface-alt);
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+}
+.badge.published {
+  background: #d4f5e9;
+}
+.badge.draft {
+  background: #fff1b8;
+}
+.badge.archived {
+  background: #e9e2da;
+}
+.muted {
+  color: var(--muted);
+}

@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
+import { sha256Hex } from '../src/auth/token.util';
 import { JWT_AUDIENCE, JWT_ISSUER } from '../src/auth/tokens.service';
 import { MailService } from '../src/mail/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -184,7 +185,22 @@ describe('Auth and /me (e2e)', () => {
       const second = r1.body.refreshToken as string;
       expect(second).not.toBe(first);
 
-      // Someone replays the old (stolen) token → rejected, and the family is revoked.
+      // A parallel request with the same token right away is refused, but the session lives.
+      await http()
+        .post('/v1/auth/refresh')
+        .set('X-Forwarded-For', fakeIp())
+        .send({ refreshToken: first })
+        .expect(401);
+      const stillAlive = await prisma.refreshToken.count({
+        where: { tokenHash: sha256Hex(second), revokedAt: null },
+      });
+      expect(stillAlive).toBe(1);
+
+      // Later, someone replays the old (stolen) token → rejected, and the family is revoked.
+      await prisma.refreshToken.updateMany({
+        where: { tokenHash: sha256Hex(first) },
+        data: { revokedAt: new Date(Date.now() - 60_000) },
+      });
       const replay = await http()
         .post('/v1/auth/refresh')
         .set('X-Forwarded-For', fakeIp())
