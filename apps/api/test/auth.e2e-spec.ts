@@ -324,7 +324,8 @@ describe('Auth and /me (e2e)', () => {
       expect(res.body).toEqual({
         interests: ['photos', 'video'],
         goal: 'make_reel',
-        analyticsOptIn: true,
+        // Analytics is opt-in (GDPR): off until the user turns it on.
+        analyticsOptIn: false,
         onboardingCompleted: true,
       });
       await http()

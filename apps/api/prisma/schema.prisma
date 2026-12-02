@@ -197,7 +197,7 @@ model UserPreferences {
   interests             Interest[] @default([])
   goal                  UserGoal?
   onboardingCompletedAt DateTime?  @map("onboarding_completed_at") @db.Timestamptz(3)
-  analyticsOptIn        Boolean    @default(true) @map("analytics_opt_in")
+  analyticsOptIn        Boolean    @default(false) @map("analytics_opt_in")
   updatedAt             DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
