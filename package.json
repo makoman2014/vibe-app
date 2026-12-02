@@ -1,0 +1,32 @@
+{
+  "name": "vibe-app",
+  "private": true,
+  "description": "VIBE — Your daily visual playground. Monorepo: mobile (Expo), api (NestJS), admin (Next.js), shared packages.",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22 <23",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d postgres mailpit",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @vibe/api prisma:migrate:dev",
+    "db:seed": "pnpm --filter @vibe/api prisma:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "globals": "16.5.0",
+    "prettier": "3.6.2",
+    "turbo": "2.5.8",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

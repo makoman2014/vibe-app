@@ -1,0 +1,510 @@
+// VIBE — Prisma schema (Phase 4, MVP v1.0)
+// Source of truth for the database. Table/column names are snake_case in PostgreSQL,
+// model/field names are camelCase in TypeScript.
+// Extra SQL that Prisma cannot express (CHECK constraints, generated tsvector column,
+// GIN/trigram indexes) lives in the migration file and is marked "-- custom".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum UserRole {
+  user
+  editor
+  admin
+
+  @@map("user_role")
+}
+
+enum AuthProvider {
+  apple
+  google
+
+  @@map("auth_provider")
+}
+
+enum Interest {
+  photos
+  fashion
+  beauty
+  video
+  travel
+
+  @@map("interest")
+}
+
+enum UserGoal {
+  take_photo
+  make_reel
+  pick_outfit
+
+  @@map("user_goal")
+}
+
+enum ContentType {
+  pose
+  reel
+  outfit
+  beauty
+
+  @@map("content_type")
+}
+
+enum ContentStatus {
+  draft
+  published
+  archived
+
+  @@map("content_status")
+}
+
+enum TagGroup {
+  location
+  occasion
+  style
+  season
+  color
+  vibe
+  people
+
+  @@map("tag_group")
+}
+
+enum Difficulty {
+  easy
+  medium
+  hard
+
+  @@map("difficulty")
+}
+
+enum ReactionValue {
+  up
+  down
+
+  @@map("reaction_value")
+}
+
+enum FeedbackCategory {
+  bug
+  idea
+  content
+  other
+
+  @@map("feedback_category")
+}
+
+enum FeedbackStatus {
+  new
+  reviewed
+  closed
+
+  @@map("feedback_status")
+}
+
+// ─────────────────────────── Users & auth ───────────────────────────
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String?   @unique // lowercase; null for Apple users who hide email
+  emailVerifiedAt     DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  passwordHash        String?   @map("password_hash") // null for social-only accounts
+  displayName         String?   @map("display_name") @db.VarChar(60)
+  role                UserRole  @default(user)
+  ageConfirmedAt      DateTime  @map("age_confirmed_at") @db.Timestamptz(3)
+  termsAcceptedAt     DateTime  @map("terms_accepted_at") @db.Timestamptz(3)
+  termsVersion        String    @map("terms_version") @db.VarChar(20)
+  locale              String    @default("en") @db.VarChar(10)
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(3)
+  deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  identities     AuthIdentity[]
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordResetToken[]
+  preferences    UserPreferences?
+  savedItems     SavedItem[]
+  collections    Collection[]
+  reactions      ContentReaction[]
+  feedback       Feedback[]
+  auditLogs      AuditLog[]
+  createdContent ContentItem[]        @relation("ContentCreatedBy")
+  uploadedMedia  MediaAsset[]
+
+  @@index([role])
+  @@index([deletionRequestedAt])
+  @@map("users")
+}
+
+model AuthIdentity {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @map("user_id") @db.Uuid
+  provider  AuthProvider
+  subject   String       @db.VarChar(255) // provider's stable user id ("sub")
+  email     String?      @db.VarChar(320)
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+  @@map("auth_identities")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  familyId   String    @map("family_id") @db.Uuid // all tokens from one login share a family
+  tokenHash  String    @unique @map("token_hash") @db.Char(64) // SHA-256 hex, never the raw token
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  userAgent  String?   @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model UserPreferences {
+  userId                String     @id @map("user_id") @db.Uuid
+  interests             Interest[] @default([])
+  goal                  UserGoal?
+  onboardingCompletedAt DateTime?  @map("onboarding_completed_at") @db.Timestamptz(3)
+  analyticsOptIn        Boolean    @default(true) @map("analytics_opt_in")
+  updatedAt             DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+// ─────────────────────────── Taxonomy ───────────────────────────
+
+model Category {
+  id          String      @id @default(uuid()) @db.Uuid
+  contentType ContentType @map("content_type")
+  slug        String      @db.VarChar(60)
+  name        String      @db.VarChar(80)
+  description String?     @db.VarChar(300)
+  position    Int         @default(0)
+  isActive    Boolean     @default(true) @map("is_active")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  items ContentItem[]
+
+  @@unique([contentType, slug])
+  @@index([contentType, isActive, position])
+  @@map("categories")
+}
+
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  group     TagGroup
+  slug      String   @db.VarChar(60)
+  name      String   @db.VarChar(80)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  items ContentTag[]
+
+  @@unique([group, slug])
+  @@map("tags")
+}
+
+// ─────────────────────────── Content ───────────────────────────
+
+model ContentItem {
+  id           String                   @id @default(uuid()) @db.Uuid
+  type         ContentType
+  slug         String                   @unique @db.VarChar(120)
+  title        String                   @db.VarChar(120)
+  summary      String                   @db.VarChar(500)
+  categoryId   String                   @map("category_id") @db.Uuid
+  status       ContentStatus            @default(draft)
+  isPremium    Boolean                  @default(false) @map("is_premium")
+  difficulty   Difficulty?
+  coverMediaId String?                  @map("cover_media_id") @db.Uuid
+  featuredRank Int?                     @map("featured_rank") // non-null = shown in "For you" fallback
+  publishedAt  DateTime?                @map("published_at") @db.Timestamptz(3)
+  createdById  String?                  @map("created_by_id") @db.Uuid
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  // search_vector tsvector GENERATED ALWAYS — managed in SQL migration (custom)
+  searchVector Unsupported("tsvector")? @map("search_vector")
+
+  category      Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  cover         MediaAsset?       @relation("ContentCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  createdBy     User?             @relation("ContentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  pose          PoseDetail?
+  reel          ReelDetail?
+  outfit        OutfitDetail?
+  tags          ContentTag[]
+  media         ContentMedia[]
+  savedBy       SavedItem[]
+  inCollections CollectionItem[]
+  reactions     ContentReaction[]
+  relatedFrom   ContentRelation[] @relation("RelationFrom")
+  relatedTo     ContentRelation[] @relation("RelationTo")
+
+  @@index([type, status, publishedAt(sort: Desc), id])
+  @@index([categoryId, status])
+  @@index([featuredRank])
+  @@index([searchVector], map: "content_items_search_vector_idx", type: Gin)
+  @@index([title(ops: raw("gin_trgm_ops"))], map: "content_items_title_trgm_idx", type: Gin)
+  @@map("content_items")
+}
+
+model PoseDetail {
+  contentId   String   @id @map("content_id") @db.Uuid
+  handsTip    String   @map("hands_tip") @db.VarChar(300)
+  bodyTip     String   @map("body_tip") @db.VarChar(300)
+  gazeTip     String   @map("gaze_tip") @db.VarChar(300)
+  cameraTip   String   @map("camera_tip") @db.VarChar(300)
+  extraTips   String[] @default([]) @map("extra_tips")
+  peopleCount Int      @default(1) @map("people_count")
+
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@map("pose_details")
+}
+
+model ReelDetail {
+  contentId        String   @id @map("content_id") @db.Uuid
+  hook             String   @db.VarChar(200)
+  totalDurationSec Int      @map("total_duration_sec")
+  audioTip         String?  @map("audio_tip") @db.VarChar(300)
+  captions         String[] @default([])
+  hashtags         String[] @default([])
+
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  shots   ReelShot[]
+
+  @@map("reel_details")
+}
+
+model ReelShot {
+  id          String  @id @default(uuid()) @db.Uuid
+  reelId      String  @map("reel_id") @db.Uuid
+  position    Int
+  description String  @db.VarChar(300)
+  cameraAngle String? @map("camera_angle") @db.VarChar(120)
+  movement    String? @db.VarChar(120)
+  lighting    String? @db.VarChar(120)
+  durationSec Int     @map("duration_sec")
+  mediaId     String? @map("media_id") @db.Uuid
+
+  reel  ReelDetail  @relation(fields: [reelId], references: [contentId], onDelete: Cascade)
+  media MediaAsset? @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@unique([reelId, position])
+  @@map("reel_shots")
+}
+
+model OutfitDetail {
+  contentId   String   @id @map("content_id") @db.Uuid
+  palette     String[] @default([]) // hex colors, e.g. "#E8DFF5"
+  accessories String[] @default([])
+  stylingTip  String?  @map("styling_tip") @db.VarChar(300)
+
+  content ContentItem  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  items   OutfitItem[]
+
+  @@map("outfit_details")
+}
+
+model OutfitItem {
+  id       String @id @default(uuid()) @db.Uuid
+  outfitId String @map("outfit_id") @db.Uuid
+  position Int
+  kind     String @db.VarChar(40) // top, bottom, dress, shoes, outerwear, bag...
+  name     String @db.VarChar(120)
+
+  outfit OutfitDetail @relation(fields: [outfitId], references: [contentId], onDelete: Cascade)
+
+  @@unique([outfitId, position])
+  @@map("outfit_items")
+}
+
+model ContentTag {
+  contentId String @map("content_id") @db.Uuid
+  tagId     String @map("tag_id") @db.Uuid
+
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  tag     Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, tagId])
+  @@index([tagId, contentId])
+  @@map("content_tags")
+}
+
+model ContentRelation {
+  fromId   String @map("from_id") @db.Uuid
+  toId     String @map("to_id") @db.Uuid
+  position Int    @default(0)
+
+  from ContentItem @relation("RelationFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   ContentItem @relation("RelationTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@id([fromId, toId])
+  @@index([toId])
+  @@map("content_relations")
+}
+
+// ─────────────────────────── Media ───────────────────────────
+
+model MediaAsset {
+  id           String   @id @default(uuid()) @db.Uuid
+  storageKey   String   @unique @map("storage_key") @db.VarChar(300)
+  mimeType     String   @map("mime_type") @db.VarChar(50)
+  sizeBytes    Int      @map("size_bytes")
+  width        Int?
+  height       Int?
+  blurhash     String?  @db.VarChar(100)
+  altText      String?  @map("alt_text") @db.VarChar(300)
+  source       String   @db.VarChar(300) // where it came from (own shoot, stock site URL...)
+  license      String   @db.VarChar(120) // e.g. "owned", "Unsplash License", "commissioned"
+  credit       String?  @db.VarChar(200)
+  uploadedById String?  @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  uploadedBy User?          @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  usedIn     ContentMedia[]
+  coverOf    ContentItem[]  @relation("ContentCover")
+  reelShots  ReelShot[]
+
+  @@map("media_assets")
+}
+
+model ContentMedia {
+  contentId String @map("content_id") @db.Uuid
+  mediaId   String @map("media_id") @db.Uuid
+  position  Int    @default(0)
+
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  media   MediaAsset  @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([contentId, mediaId])
+  @@index([mediaId])
+  @@map("content_media")
+}
+
+// ─────────────────────────── User activity ───────────────────────────
+
+model SavedItem {
+  userId    String   @map("user_id") @db.Uuid
+  contentId String   @map("content_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, contentId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([contentId])
+  @@map("saved_items")
+}
+
+model Collection {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CollectionItem[]
+
+  @@unique([userId, name])
+  @@map("collections")
+}
+
+model CollectionItem {
+  collectionId String   @map("collection_id") @db.Uuid
+  contentId    String   @map("content_id") @db.Uuid
+  addedAt      DateTime @default(now()) @map("added_at") @db.Timestamptz(3)
+
+  collection Collection  @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  content    ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, contentId])
+  @@index([contentId])
+  @@map("collection_items")
+}
+
+model ContentReaction {
+  userId    String        @map("user_id") @db.Uuid
+  contentId String        @map("content_id") @db.Uuid
+  value     ReactionValue
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, contentId])
+  @@index([contentId, value])
+  @@map("content_reactions")
+}
+
+model Feedback {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String?          @map("user_id") @db.Uuid
+  category   FeedbackCategory
+  message    String           @db.VarChar(1000)
+  appVersion String?          @map("app_version") @db.VarChar(20)
+  platform   String?          @db.VarChar(20)
+  status     FeedbackStatus   @default(new)
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("feedback")
+}
+
+// ─────────────────────────── Admin ───────────────────────────
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(60) // e.g. "content.publish", "media.create", "user.role_change"
+  entityType String   @map("entity_type") @db.VarChar(40)
+  entityId   String?  @map("entity_id") @db.VarChar(64)
+  changes    Json? // { before, after } for edited fields (no secrets)
+  ipHash     String?  @map("ip_hash") @db.Char(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

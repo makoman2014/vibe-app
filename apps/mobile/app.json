@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "VIBE",
+    "slug": "vibe",
+    "scheme": "vibe",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "bundleIdentifier": "app.vibe.mobile", "supportsTablet": false },
+    "android": { "package": "app.vibe.mobile" },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}
