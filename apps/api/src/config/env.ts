@@ -4,27 +4,81 @@ import { z } from 'zod';
  * Environment variables are validated once at startup. A missing or wrong value
  * stops the app immediately with a clear message instead of failing later.
  */
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  APP_ENV: z.enum(['local', 'staging', 'production']).default('local'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_URL: z
-    .string()
-    .url()
-    .refine((v) => v.startsWith('postgresql://') || v.startsWith('postgres://'), {
-      message: 'DATABASE_URL must be a PostgreSQL connection string',
-    }),
-  CORS_ORIGINS: z
-    .string()
-    .default('')
-    .transform((v) =>
-      v
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    ),
-});
+const PLACEHOLDER_SECRET = 'change-me-local-only-secret-at-least-32-chars';
+
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    APP_ENV: z.enum(['local', 'staging', 'production']).default('local'),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z
+      .string()
+      .url()
+      .refine((v) => v.startsWith('postgresql://') || v.startsWith('postgres://'), {
+        message: 'DATABASE_URL must be a PostgreSQL connection string',
+      }),
+    CORS_ORIGINS: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ),
+    // Number of proxy hops in front of the API (Render = 1). Needed for the real client IP
+    // in rate limiting. 0 = no proxy (local).
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+
+    // Auth
+    JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+    JWT_ACCESS_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(900),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    PASSWORD_RESET_TTL_MIN: z.coerce.number().int().min(5).max(180).default(60),
+    ACCOUNT_DELETION_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(30),
+    // Link opened from the reset email; the token is appended as ?token=...
+    PASSWORD_RESET_URL: z.string().min(1).default('vibe://reset-password'),
+
+    // Email: "log" prints to the log (tests), "smtp" (local Mailpit), "resend" (staging/production)
+    MAIL_TRANSPORT: z.enum(['log', 'smtp', 'resend']).default('log'),
+    SMTP_URL: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().default('VIBE <no-reply@localhost>'),
+  })
+  .superRefine((env, ctx) => {
+    const deployed = env.APP_ENV !== 'local';
+    if (deployed && env.JWT_ACCESS_SECRET === PLACEHOLDER_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'The example secret must not be used outside local development',
+      });
+    }
+    if (deployed && env.MAIL_TRANSPORT === 'log') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MAIL_TRANSPORT'],
+        message: 'Emails must really be sent outside local development',
+      });
+    }
+    if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['SMTP_URL'],
+        message: 'Required for smtp',
+      });
+    }
+    if (env.MAIL_TRANSPORT === 'resend' && !env.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['RESEND_API_KEY'],
+        message: 'Required for resend',
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

@@ -1,4 +1,12 @@
-import { registerSchema, preferencesSchema, cursorPageQuerySchema } from './schemas';
+import {
+  cursorPageQuerySchema,
+  forgotPasswordSchema,
+  preferencesSchema,
+  refreshSchema,
+  registerSchema,
+  resetPasswordSchema,
+  updateMeSchema,
+} from './schemas';
 
 describe('registerSchema', () => {
   const valid = {
@@ -35,5 +43,31 @@ describe('cursorPageQuerySchema', () => {
   it('defaults limit to 20 and caps at 50', () => {
     expect(cursorPageQuerySchema.parse({}).limit).toBe(20);
     expect(cursorPageQuerySchema.safeParse({ limit: '51' }).success).toBe(false);
+  });
+});
+
+describe('auth and profile schemas', () => {
+  it('deduplicates interests', () => {
+    const parsed = preferencesSchema.parse({
+      interests: ['photos', 'photos', 'video'],
+      goal: null,
+    });
+    expect(parsed.interests).toEqual(['photos', 'video']);
+  });
+
+  it('rejects too-short refresh and reset tokens', () => {
+    expect(refreshSchema.safeParse({ refreshToken: 'abc' }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ token: 'abc', password: 'longenough' }).success).toBe(
+      false,
+    );
+  });
+
+  it('updateMeSchema rejects unknown fields such as role', () => {
+    expect(updateMeSchema.safeParse({ role: 'admin' }).success).toBe(false);
+    expect(updateMeSchema.safeParse({ displayName: 'Ani', locale: 'hy' }).success).toBe(true);
+  });
+
+  it('forgotPasswordSchema normalizes the email', () => {
+    expect(forgotPasswordSchema.parse({ email: ' A@B.CO ' }).email).toBe('a@b.co');
   });
 });

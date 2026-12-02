@@ -34,6 +34,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Something went wrong';
     let details: unknown;
+    let code: ErrorCode | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -41,7 +42,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       if (typeof body === 'string') {
         message = body;
       } else if (body && typeof body === 'object') {
-        const b = body as { message?: unknown; details?: unknown };
+        const b = body as { message?: unknown; details?: unknown; code?: unknown };
+        if (typeof b.code === 'string' && b.code in ERROR_CODES) code = b.code as ErrorCode;
         message = Array.isArray(b.message) ? 'Validation failed' : String(b.message ?? message);
         details = b.details ?? (Array.isArray(b.message) ? b.message : undefined);
       }
@@ -51,7 +53,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const payload: ApiErrorBody = {
       error: {
-        code: STATUS_TO_CODE[status] ?? ERROR_CODES.INTERNAL_ERROR,
+        code: code ?? STATUS_TO_CODE[status] ?? ERROR_CODES.INTERNAL_ERROR,
         message,
         ...(details !== undefined ? { details } : {}),
         ...(req.id ? { requestId: String(req.id) } : {}),
