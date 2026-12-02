@@ -5,6 +5,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { validateEnv, type Env } from './config/env';
+import { AdminModule } from './admin/admin.module';
+import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -55,6 +57,8 @@ import { PrismaModule } from './prisma/prisma.module';
     ContentModule,
     LibraryModule,
     FeedbackModule,
+    AuditModule,
+    AdminModule,
   ],
   // Order matters: rate limit first, then authentication, then roles.
   providers: [
