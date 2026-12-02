@@ -1,8 +1,9 @@
 import { colors, minTouchTarget, radius, spacing } from '@vibe/shared';
 import * as Application from 'expo-application';
+import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
-import { ep, useUpdatePreferences } from '../../src/api/queries';
+import { ep, useMyPhotos, useUpdatePreferences } from '../../src/api/queries';
 import { useSession } from '../../src/auth/session';
 import { initials } from '../../src/lib/format';
 import { INTEREST_OPTIONS } from '../../src/screens/Onboarding';
@@ -43,6 +44,8 @@ export default function Profile() {
   const updatePrefs = useUpdatePreferences();
   const toast = useToast();
   const signedIn = status === 'signedIn';
+  const photos = useMyPhotos();
+  const avatar = photos.data?.items.find((p) => p.id === user?.avatarPhotoId);
   const interests = signedIn && user ? user.preferences.interests : local.interests;
   const version = `${Application.nativeApplicationVersion ?? '0.1.0'} (${Application.nativeBuildVersion ?? 'dev'})`;
 
@@ -72,11 +75,25 @@ export default function Profile() {
         <Text variant="title">Profile</Text>
         {signedIn ? (
           <View style={styles.identity}>
-            <View style={styles.avatar} accessibilityElementsHidden>
-              <Text variant="title" color={colors.onPrimary}>
-                {initials(user?.displayName, user?.email)}
-              </Text>
-            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={avatar ? 'Profile photo, open My photos' : 'Add a profile photo'}
+              onPress={() => router.push('/settings/photos')}
+              style={styles.avatar}
+            >
+              {avatar ? (
+                <Image
+                  source={{ uri: avatar.url, cacheKey: avatar.id }}
+                  cachePolicy="memory"
+                  style={styles.avatarImage}
+                  contentFit="cover"
+                />
+              ) : (
+                <Text variant="title" color={colors.onPrimary}>
+                  {initials(user?.displayName, user?.email)}
+                </Text>
+              )}
+            </Pressable>
             <View style={styles.flex}>
               <Text variant="section">{user?.displayName ?? 'Your profile'}</Text>
               {user?.email ? <Text muted>{user.email}</Text> : null}
@@ -115,6 +132,7 @@ export default function Profile() {
 
         <View style={styles.list}>
           {signedIn ? <Row label="Account" href="/settings/account" /> : null}
+          {signedIn ? <Row label="My photos" href="/settings/photos" /> : null}
           {signedIn ? (
             <Row
               label="Share usage analytics"
@@ -170,7 +188,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
+  avatarImage: { width: '100%', height: '100%' },
   flex: { flex: 1 },
   card: {
     backgroundColor: colors.surface,

@@ -10,10 +10,13 @@ import type {
   HomeResponse,
   LoginInput,
   MeResponse,
+  PhotoUploadUrlInput,
+  PhotoUploadUrlResponse,
   PreferencesInput,
   ReactionValue,
   RegisterInput,
   UpdateMeInput,
+  UserPhoto,
 } from '@vibe/shared';
 import type { ApiClient } from './client';
 
@@ -58,6 +61,17 @@ export function endpoints(api: ApiClient) {
     exportMe: () => api.request<Record<string, unknown>>('/me/export'),
     putPreferences: (body: PreferencesInput) =>
       api.request<MeResponse['preferences']>('/me/preferences', { method: 'PUT', body }),
+
+    // My photos (private)
+    photos: () => api.request<{ items: UserPhoto[] }>('/me/photos'),
+    photoUploadUrl: (body: PhotoUploadUrlInput) =>
+      api.request<PhotoUploadUrlResponse>('/me/photos/upload-url', { method: 'POST', body }),
+    confirmPhoto: (id: string) =>
+      api.request<UserPhoto>(`/me/photos/${id}/confirm`, { method: 'POST' }),
+    deletePhoto: (id: string) => api.request<void>(`/me/photos/${id}`, { method: 'DELETE' }),
+    setAvatar: (photoId: string) =>
+      api.request<void>('/me/avatar', { method: 'PUT', body: { photoId } }),
+    clearAvatar: () => api.request<void>('/me/avatar', { method: 'DELETE' }),
 
     // Content
     home: () => api.request<HomeResponse>('/home'),

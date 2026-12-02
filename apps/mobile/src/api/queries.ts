@@ -10,6 +10,7 @@ import { useSession } from '../auth/session';
 import { patchCardEverywhere } from '../lib/cache';
 import { endpoints, type BrowsableType, type ListFilters } from './endpoints';
 import { api } from './instance';
+import { uploadPhoto, type PickedPhoto } from '../photos/upload';
 
 export const ep = endpoints(api);
 
@@ -23,6 +24,8 @@ export const keys = {
   collections: ['collections'] as const,
   collection: (id: string) => ['collection', id] as const,
   me: ['me'] as const,
+  /** Never persisted to disk (see query-client.ts): private, and the links expire. */
+  photos: ['photos'] as const,
 };
 
 const nextCursor = (page: { nextCursor: string | null }) => page.nextCursor ?? undefined;
@@ -156,4 +159,53 @@ export function useUpdatePreferences() {
       if (user) setUser({ ...user, preferences } satisfies MeResponse);
     },
   });
+}
+
+/** The user's own photos. Links expire after an hour, so refetch after 30 minutes. */
+export function useMyPhotos() {
+  const signedIn = useSession((s) => s.status === 'signedIn');
+  return useQuery({
+    queryKey: keys.photos,
+    queryFn: ep.photos,
+    enabled: signedIn,
+    staleTime: 30 * 60_000,
+    gcTime: 50 * 60_000,
+  });
+}
+
+export function usePhotoMutations() {
+  const qc = useQueryClient();
+  const setUser = useSession((s) => s.setUser);
+  const refresh = () => void qc.invalidateQueries({ queryKey: keys.photos });
+  const setAvatarId = (avatarPhotoId: string | null) => {
+    const user = useSession.getState().user;
+    if (user) setUser({ ...user, avatarPhotoId } satisfies MeResponse);
+  };
+  return {
+    upload: useMutation({
+      mutationFn: (photo: PickedPhoto) => uploadPhoto(ep, photo),
+      onSuccess: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: ep.deletePhoto,
+      onSuccess: (_d, id) => {
+        if (useSession.getState().user?.avatarPhotoId === id) setAvatarId(null);
+        refresh();
+      },
+    }),
+    setAvatar: useMutation({
+      mutationFn: ep.setAvatar,
+      onSuccess: (_d, id) => {
+        setAvatarId(id);
+        refresh();
+      },
+    }),
+    clearAvatar: useMutation({
+      mutationFn: ep.clearAvatar,
+      onSuccess: () => {
+        setAvatarId(null);
+        refresh();
+      },
+    }),
+  };
 }
