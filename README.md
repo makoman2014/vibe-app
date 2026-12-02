@@ -38,7 +38,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 # 4. Database-ի կառուցվածք և փորձնական տվյալներ
 pnpm db:migrate
-pnpm db:seed
+pnpm db:seed          # նաև ստեղծում է նկարները (apps/api/.local-media)
 
 # 5. Բոլոր հավելվածները միասին
 pnpm dev
@@ -49,20 +49,22 @@ pnpm dev
 - API: http://localhost:3000/v1/health (API փաստաթղթերը՝ http://localhost:3000/docs, միայն ոչ production միջավայրում)
 - Admin: http://localhost:3001
 - Mobile (iOS Simulator): `pnpm --filter @vibe/mobile ios`։ Առաջին անգամ build-ը տևում է մի քանի րոպե, հետո JS-ի փոփոխությունները երևում են անմիջապես։ Եթե API-ն այլ port-ի վրա է, փոխեք `EXPO_PUBLIC_API_URL`-ը `apps/mobile/.env`-ում
+- **Նկարներ.** տեղական միջավայրում նկարները պահվում են `apps/api/.local-media`-ում, API-ն ինքն է դրանք տալիս (`STORAGE_DRIVER=local`)։ Իրական iPhone-ի վրա `apps/api/.env`-ում `CDN_BASE_URL`-ը և `apps/mobile/.env`-ում `EXPO_PUBLIC_API_URL`-ը պետք է օգտագործեն Mac-ի LAN IP-ն (օր.՝ `http://192.168.1.20:3000/...`), ոչ `localhost`։ `pnpm db:images --photos`-ը փոխարինում է նկարները իրական լուսանկարներով Openverse-ից (միայն Public Domain / CC0, հեղինակը և աղբյուրը պահվում են)
 - `ios/` և `android/` թղթապանակները ստեղծվում են ավտոմատ (`expo prebuild`) և Git չեն մտնում։ Native փոփոխությունները արվում են config plugin-ներով (`apps/mobile/plugins/`), օրինակ iOS 27-ի UIScene ուղղումը
 
 ## Հիմնական հրամաններ
 
-| Հրաման                             | Ինչ է անում                             |
-| ---------------------------------- | --------------------------------------- |
-| `pnpm dev`                         | Գործարկում է բոլոր հավելվածները         |
-| `pnpm build`                       | Build բոլոր package-ների համար          |
-| `pnpm lint`                        | Կոդի ոճի և սխալների ստուգում            |
-| `pnpm typecheck`                   | TypeScript տիպերի ստուգում              |
-| `pnpm test`                        | Unit թեստեր                             |
-| `pnpm --filter @vibe/api test:e2e` | API-ի e2e թեստեր (պահանջում է database) |
-| `pnpm format`                      | Կոդի ավտոմատ ձևաչափում (Prettier)       |
-| `pnpm db:up` / `pnpm db:down`      | Տեղական database-ի միացում/անջատում     |
+| Հրաման                             | Ինչ է անում                                |
+| ---------------------------------- | ------------------------------------------ |
+| `pnpm dev`                         | Գործարկում է բոլոր հավելվածները            |
+| `pnpm build`                       | Build բոլոր package-ների համար             |
+| `pnpm lint`                        | Կոդի ոճի և սխալների ստուգում               |
+| `pnpm typecheck`                   | TypeScript տիպերի ստուգում                 |
+| `pnpm test`                        | Unit թեստեր                                |
+| `pnpm --filter @vibe/api test:e2e` | API-ի e2e թեստեր (պահանջում է database)    |
+| `pnpm format`                      | Կոդի ավտոմատ ձևաչափում (Prettier)          |
+| `pnpm db:up` / `pnpm db:down`      | Տեղական database-ի միացում/անջատում        |
+| `pnpm db:images [--photos]`        | Seed-ի նկարները (illustration / լուսանկար) |
 
 ## Գաղտնիքներ (secrets)
 
