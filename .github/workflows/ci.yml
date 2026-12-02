@@ -28,6 +28,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: No critical known vulnerabilities in dependencies (see docs/SECURITY_CHECKLIST.md)
+        run: pnpm audit --prod --audit-level=critical
       - run: pnpm format:check
       - run: pnpm build
       - run: pnpm lint

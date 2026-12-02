@@ -14,6 +14,7 @@ import { MailService } from '../mail/mail.service';
 import { passwordResetEmail } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
 import { toMeResponse } from '../users/users.mapper';
+import { LoginAttemptsService } from './login-attempts.service';
 import { PasswordService } from './password.service';
 import { generateOpaqueToken, sha256Hex } from './token.util';
 import { TokensService } from './tokens.service';
@@ -30,6 +31,7 @@ export class AuthService {
     private readonly tokens: TokensService,
     private readonly mail: MailService,
     private readonly config: ConfigService<Env, true>,
+    private readonly attempts: LoginAttemptsService,
   ) {}
 
   async register(input: RegisterInput, userAgent?: string): Promise<AuthResponse> {
@@ -65,6 +67,13 @@ export class AuthService {
   }
 
   async login(input: LoginInput, userAgent?: string): Promise<AuthResponse> {
+    if (this.attempts.isLocked(input.email)) {
+      throw new ApiError(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'RATE_LIMITED',
+        'Too many failed attempts. Try again in 15 minutes or reset your password.',
+      );
+    }
     const user = await this.prisma.user.findUnique({
       where: { email: input.email },
       include: { preferences: true },
@@ -72,12 +81,14 @@ export class AuthService {
     // Same error and roughly the same time whether the email exists or not.
     const ok = await this.passwords.verify(user?.passwordHash, input.password);
     if (!user || !ok || user.deletionRequestedAt) {
+      this.attempts.recordFailure(input.email);
       throw new ApiError(
         HttpStatus.UNAUTHORIZED,
         'INVALID_CREDENTIALS',
         'Email or password is incorrect',
       );
     }
+    this.attempts.recordSuccess(input.email);
     await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
     const tokens = await this.tokens.issueForNewSession(user, userAgent);
     return { user: toMeResponse(user), tokens };
@@ -121,12 +132,12 @@ export class AuthService {
 
     const base = this.config.get('PASSWORD_RESET_URL', { infer: true });
     const link = `${base}${base.includes('?') ? '&' : '?'}token=${encodeURIComponent(raw)}`;
-    try {
-      await this.mail.send(passwordResetEmail(user.email, link, ttlMin));
-    } catch (err) {
-      // Do not reveal delivery problems to the caller; log for monitoring.
+    // Not awaited: waiting for the mail provider would make the answer slower for
+    // existing accounts and reveal which emails are registered. Delivery problems
+    // are only logged, for monitoring.
+    this.mail.send(passwordResetEmail(user.email, link, ttlMin)).catch((err: unknown) => {
       this.logger.error(`Password reset email failed: ${(err as Error).message}`);
-    }
+    });
   }
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {

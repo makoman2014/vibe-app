@@ -4,7 +4,15 @@ import { z } from 'zod';
  * Environment variables are validated once at startup. A missing or wrong value
  * stops the app immediately with a clear message instead of failing later.
  */
-const PLACEHOLDER_SECRET = 'change-me-local-only-secret-at-least-32-chars';
+/**
+ * Secrets that are public because they are written in this repository (example file,
+ * CI, tests). They are fine locally but must never protect a deployed environment.
+ */
+const PUBLIC_SECRETS = new Set([
+  'change-me-local-only-secret-at-least-32-chars',
+  'ci-only-secret-that-is-long-enough-0123456789',
+  'e2e-only-secret-that-is-long-enough-0123456789',
+]);
 
 export const envSchema = z
   .object({
@@ -64,30 +72,51 @@ export const envSchema = z
   })
   .superRefine((env, ctx) => {
     const deployed = env.APP_ENV !== 'local';
-    if (deployed && env.JWT_ACCESS_SECRET === PLACEHOLDER_SECRET) {
+    if (deployed && PUBLIC_SECRETS.has(env.JWT_ACCESS_SECRET)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['JWT_ACCESS_SECRET'],
-        message: 'The example secret must not be used outside local development',
+        message: 'A secret from the repository must not be used outside local development',
+      });
+    }
+    if (deployed && new Set(env.JWT_ACCESS_SECRET).size < 16) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'Use a random secret (for example: openssl rand -base64 48)',
+      });
+    }
+    if (deployed && env.NODE_ENV !== 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['NODE_ENV'],
+        message: 'Must be "production" outside local development',
+      });
+    }
+    if (deployed && env.CORS_ORIGINS.some((o) => o === '*' || !o.startsWith('https://'))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CORS_ORIGINS'],
+        message: 'Only https origins are allowed outside local development (no "*")',
       });
     }
     if (deployed && env.MAIL_TRANSPORT === 'log') {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['MAIL_TRANSPORT'],
         message: 'Emails must really be sent outside local development',
       });
     }
     if (env.MAIL_TRANSPORT === 'smtp' && !env.SMTP_URL) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['SMTP_URL'],
         message: 'Required for smtp',
       });
     }
     if (env.MAIL_TRANSPORT === 'resend' && !env.RESEND_API_KEY) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['RESEND_API_KEY'],
         message: 'Required for resend',
       });

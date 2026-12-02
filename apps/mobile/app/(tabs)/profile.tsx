@@ -1,8 +1,8 @@
 import { colors, minTouchTarget, radius, spacing } from '@vibe/shared';
 import * as Application from 'expo-application';
 import { router, type Href } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { useUpdatePreferences } from '../../src/api/queries';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { ep, useUpdatePreferences } from '../../src/api/queries';
 import { useSession } from '../../src/auth/session';
 import { initials } from '../../src/lib/format';
 import { INTEREST_OPTIONS } from '../../src/screens/Onboarding';
@@ -55,6 +55,16 @@ export default function Profile() {
         onPress: () => void signOut().then(() => toast('Logged out')),
       },
     ]);
+
+  // GDPR: the user can take a copy of everything we store about them.
+  const exportData = async () => {
+    try {
+      const data = await ep.exportMe();
+      await Share.share({ title: 'My VIBE data', message: JSON.stringify(data, null, 2) });
+    } catch {
+      toast('Could not export your data. Try again later.');
+    }
+  };
 
   return (
     <Screen>
@@ -131,6 +141,7 @@ export default function Profile() {
             />
           ) : null}
           {signedIn ? <Row label="Send feedback" href="/settings/feedback" /> : null}
+          {signedIn ? <Row label="Download my data" onPress={() => void exportData()} /> : null}
           <Row label="App version" right={<Text muted>{version}</Text>} />
         </View>
 

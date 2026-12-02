@@ -41,6 +41,33 @@ describe('validateEnv', () => {
     expect(() => validateEnv(deployed)).toThrow(/MAIL_TRANSPORT/);
   });
 
+  it('refuses repository secrets, weak secrets, non-production mode and open CORS when deployed', () => {
+    const good = {
+      ...base,
+      APP_ENV: 'production',
+      NODE_ENV: 'production',
+      MAIL_TRANSPORT: 'resend',
+      RESEND_API_KEY: 're_test',
+      JWT_ACCESS_SECRET: 'Q7m+v2Lx9pR4tW8zK1nB6cY3hJ5dF0gS',
+      CORS_ORIGINS: 'https://admin.vibe.example',
+    };
+    expect(() => validateEnv(good)).not.toThrow();
+    for (const secret of [
+      'ci-only-secret-that-is-long-enough-0123456789',
+      'e2e-only-secret-that-is-long-enough-0123456789',
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    ]) {
+      expect(() => validateEnv({ ...good, JWT_ACCESS_SECRET: secret })).toThrow(
+        /JWT_ACCESS_SECRET/,
+      );
+    }
+    expect(() => validateEnv({ ...good, NODE_ENV: 'development' })).toThrow(/NODE_ENV/);
+    expect(() => validateEnv({ ...good, CORS_ORIGINS: '*' })).toThrow(/CORS_ORIGINS/);
+    expect(() => validateEnv({ ...good, CORS_ORIGINS: 'http://admin.vibe.example' })).toThrow(
+      /CORS_ORIGINS/,
+    );
+  });
+
   it('requires credentials for the chosen mail transport', () => {
     expect(() => validateEnv({ ...base, MAIL_TRANSPORT: 'resend' })).toThrow(/RESEND_API_KEY/);
     expect(() => validateEnv({ ...base, MAIL_TRANSPORT: 'smtp' })).toThrow(/SMTP_URL/);

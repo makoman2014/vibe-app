@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { ApiCallError } from '../api/client';
 import { endpoints } from '../api/endpoints';
 import { api, onSessionExpired, secureTokenStorage } from '../api/instance';
-import { queryClient } from '../api/query-client';
+import { clearQueryCache, queryClient } from '../api/query-client';
 import { useLocalPrefs } from '../state/local-prefs';
 
 const ep = endpoints(api);
@@ -90,14 +90,14 @@ export const useSession = create<SessionState>()((set, get) => ({
     const refreshToken = await secureTokenStorage.getRefreshToken();
     if (refreshToken) await ep.logout(refreshToken).catch(() => undefined);
     await api.clearTokens();
-    queryClient.clear();
+    await clearQueryCache();
     set({ status: 'guest', user: null, pendingSaveId: null });
   },
 
   deleteAccount: async () => {
     await ep.deleteMe();
     await api.clearTokens();
-    queryClient.clear();
+    await clearQueryCache();
     useLocalPrefs.getState().reset();
     set({ status: 'guest', user: null, pendingSaveId: null });
   },
@@ -107,6 +107,6 @@ export const useSession = create<SessionState>()((set, get) => ({
 }));
 
 onSessionExpired(() => {
-  queryClient.clear();
+  void clearQueryCache();
   useSession.setState({ status: 'guest', user: null });
 });

@@ -78,4 +78,84 @@ export class UsersService {
     });
     return res.count;
   }
+
+  /**
+   * Data minimisation: removes sign-in tokens nobody can use any more. Expired tokens
+   * go after a day; revoked ones once they would have expired anyway (until then they
+   * are kept to detect a stolen refresh token being reused).
+   */
+  async purgeExpiredTokens(now = new Date()): Promise<{ refresh: number; reset: number }> {
+    const dayAgo = new Date(now.getTime() - 86_400_000);
+    const refresh = await this.prisma.refreshToken.deleteMany({
+      where: { expiresAt: { lt: dayAgo } },
+    });
+    const reset = await this.prisma.passwordResetToken.deleteMany({
+      where: { expiresAt: { lt: dayAgo } },
+    });
+    return { refresh: refresh.count, reset: reset.count };
+  }
+
+  /**
+   * Everything stored about the user, as JSON (GDPR art. 15 and 20: right of access
+   * and data portability). Secrets (password hash, token hashes) are never included.
+   */
+  async exportData(userId: string): Promise<Record<string, unknown>> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        role: true,
+        locale: true,
+        ageConfirmedAt: true,
+        termsAcceptedAt: true,
+        termsVersion: true,
+        lastLoginAt: true,
+        createdAt: true,
+        deletionRequestedAt: true,
+        preferences: {
+          select: {
+            interests: true,
+            goal: true,
+            analyticsOptIn: true,
+            onboardingCompletedAt: true,
+          },
+        },
+        identities: { select: { provider: true, email: true, createdAt: true } },
+        refreshTokens: {
+          where: { revokedAt: null, expiresAt: { gt: new Date() } },
+          select: { userAgent: true, createdAt: true, expiresAt: true },
+          orderBy: { createdAt: 'desc' },
+        },
+        savedItems: {
+          select: { createdAt: true, content: { select: { slug: true, type: true, title: true } } },
+          orderBy: { createdAt: 'desc' },
+        },
+        collections: {
+          select: {
+            name: true,
+            createdAt: true,
+            items: {
+              select: {
+                addedAt: true,
+                content: { select: { slug: true, type: true, title: true } },
+              },
+            },
+          },
+        },
+        reactions: {
+          select: {
+            value: true,
+            updatedAt: true,
+            content: { select: { slug: true, title: true } },
+          },
+        },
+        feedback: { select: { category: true, message: true, createdAt: true } },
+      },
+    });
+    if (!user) throw new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Account not found');
+    const { refreshTokens, ...rest } = user;
+    return { exportedAt: new Date().toISOString(), ...rest, activeSessions: refreshTokens };
+  }
 }

@@ -26,6 +26,21 @@ test('admin session cookies are httpOnly and SameSite=Strict', async ({ page, co
   expect(await page.evaluate(() => document.cookie)).not.toContain('vibe_admin');
 });
 
+test('admin pages send a Content Security Policy and break no rule of it', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) violations.push(m.text());
+  });
+  const res = await page.goto('/login');
+  const csp = res?.headers()['content-security-policy'] ?? '';
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("object-src 'none'");
+  await signIn(page, E2E.admin);
+  await page.waitForURL('**/content');
+  await page.goto('/media');
+  expect(violations).toEqual([]);
+});
+
 test('editor flow: draft → publish refused without cover → publish → unpublish', async ({
   page,
 }) => {

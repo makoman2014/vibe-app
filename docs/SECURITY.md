@@ -63,9 +63,12 @@ Render-ում `TRUST_PROXY=1`, որպեսզի limit-ը գործի իրական �
 - **Նկարների իրավունքներ.** ամեն նկար ունի `source` և `license`։ `placeholder` license-ով նկարով content-ը հնարավոր չէ հրապարակել։
 - **Upload.** Browser-ը ֆայլը ուղարկում է ուղիղ R2, 5 րոպե գործող presigned URL-ով, որում ստորագրված են ֆայլի տեսակը և չափը։ Թույլատրված է JPEG/PNG/WebP, մինչև 10 MB։ Ֆայլի բանալին ստեղծում է server-ը։ Գրանցելուց առաջ API-ն ստուգում է, որ ֆայլը իրականում կա և համապատասխանում է։
 
-## 9. Դեռ չարված (հաջորդ քայլեր)
+## 9. Phase 12
+
+OWASP ASVS / MASVS ստուգաթերթը, գտնված և շտկված խնդիրները՝ [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md)։ Անձնական տվյալներ և store-ի privacy ձևեր՝ [PRIVACY.md](PRIVACY.md)։
+
+## 10. Դեռ չարված (հաջորդ քայլեր)
 
 - Apple / Google Sign-In (պետք են Apple Developer և Google Cloud հաշիվներ)
 - Email-ի հաստատում (MVP-ում պարտադիր չէ)
-- Admin panel-ի httpOnly cookie session (Փուլ 8, admin-ի հետ)
-- Sentry և security monitoring (Փուլ 9)
+- Sentry և security monitoring (Փուլ 13)
