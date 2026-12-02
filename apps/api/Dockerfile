@@ -11,7 +11,7 @@ RUN pnpm install --frozen-lockfile --filter @vibe/api... \
  && pnpm --filter @vibe/api build \
  && pnpm deploy --filter @vibe/api --prod --legacy /out \
  && cp -r apps/api/dist apps/api/prisma /out/ \
- && cd /out && npx prisma generate
+ && cd /out && ./node_modules/.bin/prisma generate
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production
