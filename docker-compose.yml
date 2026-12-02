@@ -1,0 +1,27 @@
+# Local development services only. Never used in staging/production.
+# S3-compatible storage (for Cloudflare R2) is added in Phase 7 with the media module.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vibe
+      POSTGRES_PASSWORD: vibe_local_only
+      POSTGRES_DB: vibe_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vibe -d vibe_dev']
+      interval: 5s
+      retries: 10
+
+  # Catches outgoing emails (password reset) — UI at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
+volumes:
+  pgdata:

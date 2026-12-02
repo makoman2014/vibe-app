@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+.expo
+coverage
+pnpm-lock.yaml
+design/prototype
+apps/api/prisma/migrations
+docs
+apps/api/prisma/tests.sql
