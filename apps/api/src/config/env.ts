@@ -33,6 +33,9 @@ export const envSchema = z
     // in rate limiting. 0 = no proxy (local).
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
 
+    // General per-IP request limit per minute (auth routes have their own stricter limits).
+    RATE_LIMIT_PER_MIN: z.coerce.number().int().min(10).max(10_000).default(100),
+
     // Auth
     JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
     JWT_ACCESS_TTL_SEC: z.coerce.number().int().min(60).max(3600).default(900),
@@ -41,6 +44,9 @@ export const envSchema = z
     ACCOUNT_DELETION_GRACE_DAYS: z.coerce.number().int().min(0).max(30).default(30),
     // Link opened from the reset email; the token is appended as ?token=...
     PASSWORD_RESET_URL: z.string().min(1).default('vibe://reset-password'),
+
+    // Public base URL of the image CDN (Cloudflare R2 + CDN). Empty = no image URLs yet.
+    CDN_BASE_URL: z.string().url().optional(),
 
     // Email: "log" prints to the log (tests), "smtp" (local Mailpit), "resend" (staging/production)
     MAIL_TRANSPORT: z.enum(['log', 'smtp', 'resend']).default('log'),

@@ -18,6 +18,12 @@ export function fakeIp(): string {
   return `10.${n()}.${n()}.${n()}`;
 }
 
+/**
+ * Jest loads this module once per test file, so every file gets its own email domain
+ * and cleans up only its own users, even when files run in parallel.
+ */
+export const testEmailDomain = `${randomUUID().slice(0, 8)}.e2e.vibe.test`;
+
 export function uniqueEmail(tag: string): string {
-  return `${tag}-${randomUUID().slice(0, 8)}@e2e.vibe.test`;
+  return `${tag}-${randomUUID().slice(0, 8)}@${testEmailDomain}`;
 }
