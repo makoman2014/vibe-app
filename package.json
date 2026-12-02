@@ -19,6 +19,7 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @vibe/api prisma:migrate:dev",
     "db:seed": "pnpm --filter @vibe/api prisma:seed",
+    "db:images": "pnpm --filter @vibe/api db:images",
     "test:e2e:ui": "playwright test --config e2e/playwright.config.ts"
   },
   "devDependencies": {

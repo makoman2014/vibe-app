@@ -62,7 +62,14 @@ export const envSchema = z
     S3_ENDPOINT: z.string().url().optional(),
 
     // Public base URL of the image CDN (Cloudflare R2 + CDN). Empty = no image URLs yet.
+    // With STORAGE_DRIVER=local: <API base>/v1/media/files (a LAN IP for a real phone).
     CDN_BASE_URL: z.string().url().optional(),
+
+    // Where images are stored: "s3" = Cloudflare R2 (or another S3 API), "local" = a
+    // folder on this computer, served by the API (development only). Unset = s3 when
+    // the R2_* values are set, otherwise images are disabled.
+    STORAGE_DRIVER: z.enum(['s3', 'local']).optional(),
+    LOCAL_MEDIA_DIR: z.string().default('.local-media'),
 
     // Email: "log" prints to the log (tests), "smtp" (local Mailpit), "resend" (staging/production)
     MAIL_TRANSPORT: z.enum(['log', 'smtp', 'resend']).default('log'),
@@ -84,6 +91,20 @@ export const envSchema = z
         code: 'custom',
         path: ['JWT_ACCESS_SECRET'],
         message: 'Use a random secret (for example: openssl rand -base64 48)',
+      });
+    }
+    if (deployed && env.STORAGE_DRIVER === 'local') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_DRIVER'],
+        message: 'Local file storage is for development only; use s3 (Cloudflare R2)',
+      });
+    }
+    if (env.STORAGE_DRIVER === 'local' && !env.CDN_BASE_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CDN_BASE_URL'],
+        message: 'Required with STORAGE_DRIVER=local, e.g. http://localhost:3000/v1/media/files',
       });
     }
     if (deployed && env.NODE_ENV !== 'production') {

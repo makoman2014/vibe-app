@@ -35,3 +35,6 @@ android/
 *.log
 playwright-report/
 test-results/
+
+# Local image storage (STORAGE_DRIVER=local)
+.local-media/
